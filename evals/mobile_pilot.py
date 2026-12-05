@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import secrets
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"kit"))
@@ -24,6 +26,7 @@ CASES=("help-copy","catalog-filter","tenant-isolation")
 ENVIRONMENT="SMPStack Pilot Offline"
 PERMISSIONS="offline-local-files-no-delegation"
 METRICS=("human_interventions","input_tokens","output_tokens","workflow_actions","unnecessary_actions")
+MAX_ARCHIVE=2*1024*1024+16384
 
 
 def vectors(task):
@@ -165,18 +168,41 @@ def prepare(destination, pilot_id, model, effort, seconds, seed, revision, *, sk
     digest=engine.digest(plan)
     (vault/"plan.sha256").write_text(digest+"\n",encoding="utf-8")
     template={trial["packet_id"]:{key:None for key in
-              ("task_session","model","effort","environment","permissions","elapsed_seconds",
+              ("task_session","archive_sha256","model","effort","environment","permissions","elapsed_seconds",
                "isolation_confirmed","treatment_confirmed",*METRICS)} for trial in trials}
     engine.save(vault/"observations.example.json",template)
     return plan,digest
 
 
-def collect(archive, run, trial):
-    with zipfile.ZipFile(archive) as bundle:
+def bounded_git(repo,*args):
+    env={k:v for k,v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL=os.devnull,GIT_NO_REPLACE_OBJECTS="1")
+    command=["/usr/bin/prlimit","--as=536870912","--cpu=5","--fsize=16777216","--",
+             "git","-c","core.hooksPath="+os.devnull,*args]
+    with tempfile.TemporaryFile() as output:
+        subprocess.run(command,cwd=repo,env=env,check=True,stdout=output,
+                       stderr=subprocess.DEVNULL,timeout=15)
+        output.seek(0)
+        data=output.read(MAX_ARCHIVE+1)
+    engine.require(len(data)<=MAX_ARCHIVE,"Git ingestion output exceeds fixture limits")
+    return data
+
+
+def collect(archive, run, trial, archive_digest):
+    engine.require(archive.stat().st_size<=MAX_ARCHIVE,"result archive exceeds fixture size limit")
+    with archive.open("rb") as file:
+        data=file.read(MAX_ARCHIVE+1)
+    engine.require(len(data)<=MAX_ARCHIVE and hashlib.sha256(data).hexdigest()==archive_digest,
+                   "result archive differs from the independently captured attachment")
+    fixed=run/"received.zip"
+    fixed.write_bytes(data)
+    with zipfile.ZipFile(fixed) as bundle:
         engine.require(sorted(bundle.namelist())==["candidate.bundle","receipt.json"],"unexpected bundle entries")
         for entry in bundle.infolist():
             limit=2*1024*1024 if entry.filename=="candidate.bundle" else 8192
-            engine.require(entry.file_size<=limit,"result exceeds fixture size limit")
+            engine.require(entry.file_size<=limit and entry.flag_bits&1==0
+                           and entry.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED),
+                           "result entry exceeds limits or requires an unsupported codec")
             (run/entry.filename).write_bytes(bundle.read(entry))
     receipt=engine.load(run/"receipt.json")
     engine.exact(receipt,"packet_id candidate base_revision bundle_sha256 bootstrap_seconds platform architecture python git")
@@ -187,19 +213,32 @@ def collect(archive, run, trial):
                    and engine.filehash(run/"candidate.bundle")==receipt["bundle_sha256"],"receipt pin mismatch")
     repo=run/"candidate"
     repo.mkdir()
-    engine.git(repo,"init","-q")
-    listed=engine.git(repo,"bundle","list-heads",str(run/"candidate.bundle")).decode().splitlines()
+    bounded_git(repo,"init","-q")
+    listed=bounded_git(repo,"bundle","list-heads",str(run/"candidate.bundle")).decode().splitlines()
     engine.require(listed==[receipt["candidate"]+" refs/heads/candidate"],"bundle must publish only the candidate ref")
-    engine.git(repo,"fetch","--quiet","--no-tags",str(run/"candidate.bundle"),"refs/heads/candidate")
-    engine.git(repo,"merge-base","--is-ancestor",trial["base_revision"],receipt["candidate"])
-    roots=engine.git(repo,"rev-list","--max-parents=0",receipt["candidate"]).decode().splitlines()
+    bounded_git(repo,"-c","fetch.unpackLimit=1","fetch","--quiet","--no-tags",
+                str(run/"candidate.bundle"),"refs/heads/candidate")
+    revisions=bounded_git(repo,"rev-list","--max-count=33",receipt["candidate"]).splitlines()
+    engine.require(len(revisions)<=32,"candidate history exceeds fixture limits")
+    bounded_git(repo,"merge-base","--is-ancestor",trial["base_revision"],receipt["candidate"])
+    roots=bounded_git(repo,"rev-list","--max-parents=0",receipt["candidate"]).decode().splitlines()
     engine.require(roots==[trial["base_revision"]],"candidate must descend from the one-root source bundle")
-    engine.git(repo,"checkout","--quiet","--detach",receipt["candidate"])
+    rows=bounded_git(repo,"ls-tree","-r","-l","-z",receipt["candidate"]).split(b"\0")
+    total=0
+    engine.require(len(rows)<=101,"candidate contains too many fixture files")
+    for row in filter(None,rows):
+        meta,name=row.split(b"\t",1)
+        mode,kind,_,size=meta.split()
+        engine.require(mode in (b"100644",b"100755") and kind==b"blob"
+                       and engine.safe_path(name.decode()),"candidate contains an unsupported entry")
+        total+=int(size)
+    engine.require(total<=2*1024*1024,"candidate expanded tree exceeds fixture limits")
+    bounded_git(repo,"checkout","--quiet","--detach",receipt["candidate"])
     return repo,receipt
 
 
 def measurement(value):
-    return type(value) in (int,float) and math.isfinite(value) and value>=0
+    return type(value) in (int,float) and 0<=value<=86400 and math.isfinite(value)
 
 
 def eligibility(observed, trial, receipt):
@@ -243,9 +282,17 @@ def score(vault, incoming, observations, expected_plan):
             if row["elapsed_seconds"] is not None and row["elapsed_seconds"]>trial["wall_seconds"]:
                 row.update(status="INELIGIBLE",reason="wall budget exceeded without a candidate")
             continue
+        digest=observed.get("archive_sha256")
+        label=observed.get("task_session")
+        if not engine.hexhash(digest) or not engine.nonempty(label):
+            row.update(status="INELIGIBLE",reason="independent task and attachment provenance missing")
+            continue
+        if labels[label]!=1:
+            row.update(status="INELIGIBLE",reason="session reused by another arm")
+            continue
         try:
             with tempfile.TemporaryDirectory(prefix="smpstack-mobile-result-") as d:
-                repo,receipt=collect(archive,Path(d).resolve(),trial)
+                repo,receipt=collect(archive,Path(d).resolve(),trial,digest)
                 task_vault=vault/trial["task"]
                 report=acceptance.evaluate(repo,task_vault/"task.json",task_vault/"oracle",
                                            trial["contract_digest"],receipt["candidate"])
@@ -255,17 +302,14 @@ def score(vault, incoming, observations, expected_plan):
                 row["checks"]={r["id"]:r["status"] for r in report["evidence"]["checks"]}
                 row["evidence_digest"]=engine.digest(report)
                 problem=eligibility(observed,trial,receipt)
-                label=observed.get("task_session")
-                if problem is None:
-                    if labels[label]!=1:
-                        problem="session reused by another arm"
-                    row["task_session"]=label
+                row.update(task_session=label,archive_sha256=digest,verifier=report)
                 if problem is None and report["status"] in ("PASS","FAIL"):
                     row["status"]=report["status"]
                 else:
                     row.update(status="INELIGIBLE" if problem else "BLOCKED",
                                reason=problem or report["evidence"].get("reason","required oracle unavailable"))
-        except (ValueError,OSError,TypeError,KeyError,zipfile.BadZipFile,subprocess.SubprocessError) as exc:
+        except (ValueError,OSError,TypeError,KeyError,RuntimeError,EOFError,zlib.error,
+                zipfile.BadZipFile,subprocess.SubprocessError) as exc:
             row.update(status="BLOCKED",reason=type(exc).__name__)
     pairs=[]
     for task in CASES:
@@ -273,9 +317,10 @@ def score(vault, incoming, observations, expected_plan):
         baseline,treatment=sorted(pair,key=lambda r:r["arm"])
         matched=(all(x["status"] in ("PASS","FAIL") for x in pair) and
                  baseline["platform"]==treatment["platform"])
-        pairs.append({"task":task,"matched":matched,
+        joint_pass=matched and baseline["status"]==treatment["status"]=="PASS"
+        pairs.append({"task":task,"matched":matched,"joint_pass":joint_pass,
                       "outcomes":[baseline["status"],treatment["status"]] if matched else None,
-                      "delta":{k:treatment[k]-baseline[k] if matched and baseline[k] is not None and treatment[k] is not None else None
+                      "delta":{k:treatment[k]-baseline[k] if joint_pass and baseline[k] is not None and treatment[k] is not None else None
                                for k in ("elapsed_seconds",*METRICS)}})
     matched=[pair for pair in pairs if pair["matched"]]
     return {"schema_version":1,"plan_digest":expected_plan,"arms":records,"pairs":pairs,
@@ -305,7 +350,7 @@ def markdown(result):
     for pair in result["pairs"]:
         verdict=" / ".join(pair["outcomes"]) if pair["matched"] else "incomplete or ineligible"
         lines.append(f"- {pair['task']} — {verdict}")
-    lines+=["","Blank measurements were unavailable. Check the JSON report for eligibility, evidence digests and matched deltas.",
+    lines+=["","Blank measurements were unavailable. Check the JSON report for eligibility and verifier evidence. Efficiency deltas require both arms to pass.",
             "This three-case pilot is descriptive. It does not establish general efficacy."]
     return "\n".join(lines)+"\n"
 

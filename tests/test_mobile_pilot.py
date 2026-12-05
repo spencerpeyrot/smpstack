@@ -35,6 +35,7 @@ class ScoreRules(unittest.TestCase):
         self.assertIn("shorter",mobile_pilot.eligibility(dict(observed,elapsed_seconds=5),trial,receipt))
         self.assertIn("exceeded",mobile_pilot.eligibility(dict(observed,elapsed_seconds=66),trial,receipt))
         self.assertIn("model",mobile_pilot.eligibility(dict(observed,model=None),trial,receipt))
+        self.assertFalse(mobile_pilot.measurement(10**400))
 
 
 @unittest.skipUnless(sys.platform=="linux" and shutil.which("bwrap"),"Linux bubblewrap integration")
@@ -77,7 +78,8 @@ class MobileRoundTrip(unittest.TestCase):
                 subprocess.run([*helper,"finish",str(run)],check=True,capture_output=True)
                 shutil.copyfile(run/f"{tag}-result.zip",incoming/f"{tag}-result.zip")
                 observed[tag]={key:trial[key] for key in ("model","effort","environment","permissions")}
-                observed[tag].update(task_session=tag,elapsed_seconds=20,isolation_confirmed=True,treatment_confirmed=True)
+                observed[tag].update(task_session=tag,elapsed_seconds=20,isolation_confirmed=True,treatment_confirmed=True,
+                                     archive_sha256=engine.filehash(incoming/f"{tag}-result.zip"))
             result=mobile_pilot.score(pilot/"verifier",incoming,observed,pin)
             self.assertEqual(result["comparable_pairs"],1)
             self.assertEqual(result["baseline_passes"],1)
@@ -85,6 +87,12 @@ class MobileRoundTrip(unittest.TestCase):
             self.assertEqual(sum(r["status"]=="MISSING" for r in result["arms"]),4)
             self.assertNotIn("validated performance",mobile_pilot.markdown(result))
             second=list(observed.values())[1]
+            digest=second["archive_sha256"]
+            second["archive_sha256"]="a"*64
+            edited=mobile_pilot.score(pilot/"verifier",incoming,observed,pin)
+            self.assertEqual(edited["comparable_pairs"],0)
+            self.assertEqual(sum(r["status"]=="BLOCKED" for r in edited["arms"]),1)
+            second["archive_sha256"]=digest
             second["task_session"]=list(observed.values())[0]["task_session"]
             reused=mobile_pilot.score(pilot/"verifier",incoming,observed,pin)
             self.assertEqual(reused["comparable_pairs"],0)

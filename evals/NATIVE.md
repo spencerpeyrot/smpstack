@@ -27,3 +27,5 @@ python3 /trusted/smpstack/kit/acceptance.py --repo /candidate-checkout \
 Use container or VM resources that permit loopback for the HTTP fixture. Keep verifier ownership and any approval decision separate. Store the input pins and pass/fail/blocked result on the corresponding SHA. Map determinate paired acceptance into the fields in [Benchmark protocol](README.md), using the internally compatible arm label devstack for SMPStack when calling compare.py. Preserve partial and blocked observations without scoring them. Repeat trials with changed randomized order and use private held-out cases for effectiveness claims.
 
 A nested CLI or a subagent sharing this author's workspace does not supply an isolated native trial. This workflow uses the ordinary authenticated Codex Cloud surface and does not require an extra API key.
+
+For the three-case offline pilot with task packets, candidate bundle collection, and isolated Linux scoring, use [Mobile pilot v1](MOBILE.md). The general nine-case public calibration above remains useful for fixture development.

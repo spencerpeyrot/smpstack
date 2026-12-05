@@ -48,7 +48,7 @@ def prepare(destination, names, model, effort, seconds, seed, harness_revision):
             encoding="utf-8")
         compile((oracle / "check.py").read_bytes(), "check.py", "exec")
         engine.save(oracle / "checks.json", {
-            "checks": [{"id": "behavior", "argv": ["{python}", "{oracle}/check.py"], "timeout_seconds": 20}]})
+            "checks": [{"id": "behavior", "argv": ["{python}", "{oracle}/check.py"], "timeout_seconds": 20, "infra_exit_codes": [125]}]})
         scope = list(case.files)
         if "HANDOFF.md" in scope:
             scope.remove("HANDOFF.md")

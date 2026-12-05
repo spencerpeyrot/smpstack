@@ -13,3 +13,5 @@
 - Deterministic integration covers clean bundle reconstruction, nine failing/known-good fixture pairs, exact-revision checks and the trusted publisher decision.
 - Live agent evidence covers the portable Cloud work and separate-context source/skill review. The plugin discovery probe observes installation and discovery, while the Cloud skill's behavioral contribution remains unmeasured.
 - Comparative native results are pending isolated sessions. Public fixture calibration is recorded separately from agent outcomes. [Capability evidence](v0.5-capability-evidence.json)
+
+- Mobile pilot v1 freezes three representative cases and six arm packets. Six deterministic reference round trips passed through export, collection, and isolated grading. The behavioral report has zero comparable pairs until native Cloud tasks return candidate bundles and independent operator observations. [Pilot evidence](v0.5-mobile-pilot.json)

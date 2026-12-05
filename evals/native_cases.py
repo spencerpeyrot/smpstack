@@ -131,7 +131,11 @@ class Document(HTMLParser):
         self.nodes=[]
     def handle_starttag(self, tag, attrs):
         self.nodes.append((tag,dict(attrs)))
-with HTTPServer(('127.0.0.1',0),Handler) as server:
+try:
+    http_server=HTTPServer(('127.0.0.1',0),Handler)
+except OSError:
+    raise SystemExit(125)
+with http_server as server:
     thread=Thread(target=server.serve_forever,daemon=True)
     thread.start()
     def request(method,path,body=None):

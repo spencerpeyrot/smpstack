@@ -1,4 +1,5 @@
-import pathlib, tempfile, unittest, sys
+import pathlib, shutil, tempfile, unittest, sys
+from unittest.mock import patch
 R=pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0,str(R)); import registry
 class Registry(unittest.TestCase):
     def setUp(self):
@@ -12,3 +13,12 @@ class Registry(unittest.TestCase):
         (self.src/'link').symlink_to(self.src/'SKILL.md'); self.assertRaises(ValueError,registry.inventory_skill,self.src)
     def test_script_not_executed(self):
         (self.src/'script.py').write_text('raise Exception("not executed")'); info=registry.stage(self.src,self.q,True); registry.promote(pathlib.Path(info['staged_path']),self.skills,info['digest'],True); self.assertTrue((self.skills/'sample/script.py').exists())
+    def test_changed_source_cannot_leave_visible_staged_content(self):
+        copy=shutil.copytree
+        def change(src,dst,**kwargs):
+            (src/'SKILL.md').write_text((src/'SKILL.md').read_text()+'changed')
+            return copy(src,dst,**kwargs)
+        with patch.object(registry.shutil,'copytree',side_effect=change):
+            with self.assertRaisesRegex(ValueError,'source changed'):
+                registry.stage(self.src,self.q,True)
+        self.assertEqual(list((self.q/'sample').iterdir()),[])

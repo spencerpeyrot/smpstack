@@ -18,3 +18,7 @@ Use `evals/prepare_smoke.py --plain` and `evals/benchmark.py` as documented. Col
 ## Recorded Cloud run
 
 The Cloud development pass verified repository and installed plugin discovery on the Codex CLI and executed the portable workflow using the native Cloud agent. Nested CLI turns failed authentication. The run leaves Mac, phone launch, fresh-task handoff, matched behavioral efficacy and protected required-check configuration open. [Development progress](DEVELOPMENT-PROGRESS.md)
+
+## Next isolated sessions
+
+Use the [native benchmark provisioning guide](../evals/NATIVE.md) for separate Cloud tasks. A missing headless sign-in or rejected turn is an infrastructure blocker. Continue the default workflow in the native parent. Use the [governed CI guide](../kit/GOVERNED-CI.md) to provision a dedicated status publisher and verify enforcement independently.

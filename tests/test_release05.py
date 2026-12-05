@@ -99,6 +99,21 @@ class Fixture(unittest.TestCase):
         self.fake.write_text(self.fake.read_text().replace("failed=scenario=='review_fail' and (cwd/'a.py').read_text()!='value=2\\n'", "failed=True")); x=self.pilot(); self.assertEqual(x['status'],'COMPLETE'); row=next(r for r in x['rows'] if r['arm']=='devstack'); self.assertTrue(row['accepted']); self.assertFalse(row['release_ready'])
     def test_pilot_blocked_not_scored(self):
         self.fake.write_text('#!/usr/bin/env python3\nraise SystemExit(8)\n'); x=self.pilot(); self.assertEqual(x['status'],'INCOMPLETE'); self.assertNotIn('comparison',x); self.assertEqual([r['calls'] for r in x['rows']],[1,1]); self.assertTrue(all(r['accepted'] is None for r in x['rows']))
+    def test_pilot_auth_rejection_records_all_arms_and_stops_requests(self):
+        self.fake.write_text("""#!/usr/bin/env python3
+import json
+import sys
+if sys.argv[1]=='login':
+    print('Logged in using ChatGPT')
+    sys.exit(0)
+print(json.dumps({'type':'error','message':'401 Unauthorized'}))
+sys.exit(1)
+""")
+        x=self.pilot(trials=2)
+        self.assertEqual(x['status'],'INCOMPLETE')
+        self.assertEqual([r['calls'] for r in x['rows']],[1,0,0,0])
+        self.assertEqual({r['blocker'] for r in x['rows']},{'CLI_AUTH_REJECTED'})
+        self.assertTrue(all(r['accepted'] is None for r in x['rows']))
     def test_pilot_requires_auth(self): self.assertRaises(ValueError,self.pilot,authorize=False); self.assertFalse((self.d/'results').exists())
     def test_pilot_rejects_passing_baseline(self): self.c['base_revision']=self.fixed(); e.save(self.cpath,self.c); self.assertRaises(ValueError,self.pilot)
     def test_pilot_rejects_tampered_oracle(self): (self.o/'accept.py').write_text('pass'); self.assertRaises(ValueError,self.pilot)

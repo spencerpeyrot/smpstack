@@ -1,0 +1,7 @@
+# Execution and evidence
+
+- **Portable baseline.** Use .devstack/ENGINE.md when an authorized branch, separate oracle and substantial work justify durable coordination. Pin the contract and graph, start only ready nodes, and keep live state outside the checkout. Run the verifier against the exact clean commit. If an oracle is unavailable, record the blocker and continue with scoped advisory diagnostics where useful.
+- **Native workers.** Follow .devstack/CAPABILITIES.md. Observe the host's actual tools and applicable delegation permission. Use .devstack/PARALLEL.md for disjoint ownership and isolated integration. A different model context can review a diff. That context alone confers no reviewer authority or security isolation.
+- **Optional headless driver.** Follow .devstack/AUTONOMOUS.md with explicit authorization for calls, scopes and budgets. Use configured sandbox policies, never nest workers, and stop on authentication rejection. Review candidate changes before adopting them.
+- **Learning.** Retrieve relevant approved lessons through .devstack/MEMORY.md. Stage evidence-backed proposals for review. Live work cannot promote its own learned policy, alter independent checks, or approve its release.
+- **Acceptance.** Keep diagnostic tests, revision-bound oracle results, reviewer identity, and protected CI enforcement separate. Label unavailable mandatory evidence as blocked. Follow .devstack/ACCEPTANCE.md and the project's trusted verification instructions.

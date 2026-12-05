@@ -17,3 +17,5 @@ Exit 0 means pinned checks passed with no high-risk approval requirement. Exit 1
 5. Do not use privileged `pull_request_target` or `workflow_run` to execute untrusted code. See https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target and https://docs.github.com/en/actions/reference/security/secure-use .
 
 The shipped `ci.example.yml` is an advisory local test template, not a required protected gate. We have not configured your GitHub ruleset, runner, secrets, or project-specific oracle. External acceptance tests are local synthetic tests only.
+
+See [Independently governed acceptance](GOVERNED-CI.md) for the verifier owner, publisher and GitHub enforcement setup.

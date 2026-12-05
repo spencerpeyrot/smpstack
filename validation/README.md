@@ -6,3 +6,10 @@
 - Protected CI, native plugin, Mac and cloud compatibility, custom skills, measured quality/cost gains, and automatic policy evolution remain unvalidated or unimplemented as described in `docs/LIVE-VALIDATION.md`. Prior v0.4 evidence retained separately.
 
 - The subsequent Cloud development pass reran all 109 imported tests in one invocation. It also recorded native portable execution, installed and repository skill discovery, a separate isolated calculator check, and a blocked matched headless pilot. [Cloud evidence](v0.5-cloud-evidence.json) · [Development progress](../docs/DEVELOPMENT-PROGRESS.md)
+
+## Capability and acceptance development records
+
+- Simulated subprocess tests exercise the authorization, review and paired-run control flow, including the first unauthorized response, later skipped calls, and redacted evidence.
+- Deterministic integration covers clean bundle reconstruction, nine failing/known-good fixture pairs, exact-revision checks and the trusted publisher decision.
+- Live agent evidence covers the portable Cloud work and separate-context source/skill review. The plugin discovery probe observes installation and discovery, while the Cloud skill's behavioral contribution remains unmeasured.
+- Comparative native results are pending isolated sessions. Public fixture calibration is recorded separately from agent outcomes. [Capability evidence](v0.5-capability-evidence.json)

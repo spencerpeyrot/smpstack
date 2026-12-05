@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Review-first skill inventory, staging and explicit promotion. Does not execute skill content."""
-import argparse, hashlib, json, pathlib, shutil, sys
+import argparse, hashlib, json, os, pathlib, shutil, sys, tempfile
 import manage
 ROOT=pathlib.Path(__file__).resolve().parent
 
@@ -21,13 +21,22 @@ def inventory(root):
     return result
 
 def stage(src,quarantine,apply=False):
+    quarantine=quarantine.absolute()
+    if quarantine!=quarantine.resolve(): raise ValueError('quarantine path must not traverse symlinks')
     item=inventory_skill(src); dest=quarantine/item['name']/item['digest']; manage.safe(quarantine,dest)
     if apply:
         if dest.exists():
             if inventory_skill(dest)['digest']!=item['digest']: raise ValueError('staged content mismatch')
         else:
-            dest.parent.mkdir(parents=True,exist_ok=True); shutil.copytree(src,dest)
-            if inventory_skill(dest)['digest']!=item['digest']: raise ValueError('source changed during stage; do not promote')
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix='.skill-stage-',dir=dest.parent) as td:
+                tmp=pathlib.Path(td)/'skill'
+                shutil.copytree(src,tmp,symlinks=True)
+                if inventory_skill(tmp)['digest']!=item['digest']: raise ValueError('source changed during stage')
+                if dest.exists():
+                    if inventory_skill(dest)['digest']!=item['digest']: raise ValueError('staged content mismatch')
+                else:
+                    os.rename(tmp,dest)
     return {**item,'staged_path':str(dest),'applied':apply}
 
 def promote(src,skills,reviewed_digest,apply=False):
@@ -37,9 +46,8 @@ def promote(src,skills,reviewed_digest,apply=False):
     if dest.exists(): raise ValueError('skill already exists; review a merge manually')
     if apply:
         # Stage into non-active temporary directory and verify before renaming.
-        import tempfile, os
         with tempfile.TemporaryDirectory(prefix='.skill-promotion-',dir=skills.parent) as td:
-            tmp=pathlib.Path(td)/'skill'; shutil.copytree(src,tmp)
+            tmp=pathlib.Path(td)/'skill'; shutil.copytree(src,tmp,symlinks=True)
             if inventory_skill(tmp)['digest']!=reviewed_digest: raise ValueError('source changed during promotion')
             if dest.exists(): raise ValueError('destination appeared; abort')
             os.rename(tmp,dest)

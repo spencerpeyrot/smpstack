@@ -27,6 +27,15 @@ class Parallel(unittest.TestCase):
     def test_end_to_end(self):
         self.both(); result=self.par('integrate'); rev=result['integrated_revision']; self.assertEqual(e.head(self.r),self.base); self.assertEqual(result['status'],'INTEGRATED_UNVERIFIED'); self.assertEqual(self.par('integrate')['integrated_revision'],rev)
         self.git(self.r,'merge','--ff-only',rev); self.engine('complete','build','--lease',self.lease,'--summary','integrated'); review=self.engine('start','review')['active']['lease']; self.engine('complete','review','--lease',review,'--summary','manual review fixture'); self.assertEqual(self.engine('verify','verify','--candidate',rev,'--oracle',self.oracle)['status'],'VERIFIED')
+    def test_worker_batch_can_resume_legacy_checkpoint(self):
+        doc=e.load(self.state)
+        legacy={'schema_version':1,'contract':doc['contract'],'graph':doc['graph'],'events':[]}
+        snapshot=e.tree_snapshot(self.r,1)
+        e.append(legacy,'init',{'snapshot':snapshot})
+        e.append(legacy,'start',{'node':'build','lease':self.lease,'snapshot':snapshot})
+        e.save(self.state,legacy)
+        self.both()
+        self.assertEqual(self.par('integrate')['status'],'INTEGRATED_UNVERIFIED')
     def test_overlap(self): self.p['workers'][1]['write_scope']=['a.py']; self.plan.write_text(json.dumps(self.p)); self.par('init',self.plan,expect=2)
     def test_outside_scope(self): self.p['workers'][1]['write_scope']=['protected.py']; self.plan.write_text(json.dumps(self.p)); self.par('init',self.plan,expect=2)
     def test_wrong_lease(self): self.par('init',self.plan,lease='wrong',expect=2)

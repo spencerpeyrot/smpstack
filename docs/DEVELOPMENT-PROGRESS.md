@@ -1,4 +1,4 @@
-# Devstack v0.5.0 development progress
+# SMPStack v0.5.0 development progress
 
 ## 2026-12-05 Cloud development pass
 
@@ -19,3 +19,15 @@ The raw inputs and reports stayed in the Cloud scratch workspace. The durable re
 - Use the same reviewed package on an actual Mac client and in a phone-launched Cloud task. Execute the fresh-task handoff and reviewed memory export. Validate customer skills when supplied.
 - Configure the required check from a separately governed repository or CI owner, with an isolated verifier and independent acceptance contracts. Verify that candidate changes cannot report a protected success. Review an upgrade and rollback against a previously installed release.
 - Keep v0.5.0 in pilot status until these gates have evidence.
+
+
+## 2026-12-05 capability and acceptance development
+
+Starting checkpoint 4f50d81 was published on development/devstack-v0.5.0. Draft PR #1 records the engineering changes and evidence. A duplicate draft #2 was closed. An independent source review and a separate skill audit ran in native agent contexts with shared workspace access. The implementation used the portable coordinator because write isolation for native workers was unavailable.
+
+- The capability adapter routes from observed tools, authorization and an enforceable scope. The headless driver interprets authenticated CLI failures as infrastructure blocks, stops siblings and later trials after a known rejection, and excludes ambient Git publishing credentials from child environment variables. No authenticated headless request was repeated after the prior Cloud rejection.
+- Nine pinned native benchmark cases were generated. Each public baseline failed its behavioral oracle and each hand-written calibration revision passed. The baseline and treatment prompts share the task, checkout revision, oracle, model settings and wall budget. No independent pair ran in this development session.
+- Verification uses a verified private oracle copy, deadline-bounds candidate tree reads, and detects executable-mode changes in new checkpoints. Legacy checkpoints and their worker batches retain their original fingerprint. The CLI clone omits unreachable Git objects. Reviewed skill staging copies privately and revalidates before publishing into quarantine.
+- The PR workflow adds advisory Linux and macOS test jobs. An external gate validates exact candidate, oracle, required checks and separate approved review before producing the trusted publisher decision. GitHub reported no rules protecting main and denied this integration access to its Actions permission settings. An independently governed App and active rule remain pending.
+- All 18 skills remain available. The entry skill loads execution notes on demand, and the plugin-only and installed-kit routing descriptions agree. The live discovery probe found devstack:dev-mode after a fresh marketplace install. A proposed entry change is in quarantine and pending held-out evaluation and separate approval.
+- The committed handoff and brand migration preserve compatibility identifiers. [Evidence index](../validation/README.md) · [Handoff](HANDOFF.md) · [Draft PR](https://github.com/spencerpeyrot/smpstack/pull/1)

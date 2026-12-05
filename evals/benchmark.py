@@ -5,6 +5,7 @@ A plain Codex session vs the autonomous driver, not the entire plugin/skill ecos
 import argparse, json, os, pathlib, random, shutil, sys, time, types, subprocess
 ROOT=pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/'kit'))
 import engine as e, autonomous as auto, parallel as p
+import capabilities as runtime
 from compare import compare
 
 def pilot(a):
@@ -21,33 +22,42 @@ def pilot(a):
     ev=e.evidence(root,c,c['base_revision'],oracle,e.timestamp()+c['budgets']['wall_seconds']); e.require(ev['status']=='FAIL','fixture must have a failing baseline oracle')
     before=e.tree_snapshot(root); out.mkdir(mode=0o700,parents=True); rows=[]; rng=random.Random(a.seed)
     common={'task':c['task_id'],'model':a.model,'base_revision':c['base_revision'],'budget':{'wall_seconds':c['budgets']['wall_seconds'],'max_calls':a.max_calls,'call_timeout':a.call_timeout},'oracle_version':c['oracle_digest'],'contract_digest':e.digest(c)}
+    blocker=None
+    try:
+        runtime.require_login(runtime.cli_status(exe,root))
+    except runtime.RuntimeBlocked as exc:
+        blocker=exc.code
     for trial in range(1,a.trials+1):
         arms=['baseline','devstack']; rng.shuffle(arms)
         for arm in arms:
             start=time.time(); folder=out/f'{trial}-{arm}'
             report={}
             try:
+                if blocker:
+                    raise runtime.RuntimeBlocked(blocker,'model calls stopped after CLI authentication or access blocker')
                 if arm=='baseline':
                     folder.mkdir(); candidate=folder/'candidate'; auto.clone(root,candidate,c['base_revision']); deadline=start+c['budgets']['wall_seconds']
                     prompt=c['objective']+'\n'+json.dumps({'acceptance':c['acceptance'],'write_scope':c['scope_in'],'excluded':c['scope_out']})+'\nLeave changes uncommitted. Do not deploy, push or modify acceptance. Run relevant checks.'
-                    env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')}; env['DEVSTACK_CHILD']='1'
+                    env=runtime.child_environment()
                     remaining=deadline-time.time(); e.require(remaining>0,'baseline budget exhausted')
                     report['calls']=1
-                    r=e.run_check([exe,'exec','--sandbox','workspace-write','--json','--model',a.model,'--',prompt],candidate,env,min(remaining,a.call_timeout))
+                    r=runtime.run_codex([exe,'exec','--sandbox','workspace-write','--json','--model',a.model,'--',prompt],candidate,env,min(remaining,a.call_timeout))
                     report['process']=r
-                    e.require(r['status']=='PASS','baseline CLI '+r['status']); rev=auto.commit(candidate,c['base_revision'],c,c['scope_in']); evidence=e.evidence(candidate,c,rev,oracle,deadline)
+                    runtime.require_process(r,'baseline CLI'); rev=auto.commit(candidate,c['base_revision'],c,c['scope_in']); evidence=e.evidence(candidate,c,rev,oracle,deadline)
                     status={'PASS':'VERIFIED','FAIL':'FAILED','BLOCKED':'BLOCKED'}[evidence['status']]; report={'status':status,'candidate':rev,'calls':1,'oracle':evidence,'process':r}
                 else:
                     args=types.SimpleNamespace(repo=root,contract=contract,oracle=oracle,run=folder,workers=None,codex=exe,model=a.model,max_calls=a.max_calls,call_timeout=a.call_timeout,authorize=True)
-                    report=auto.run(args); status=report['status']
+                    report=auto.run(args); status=report['status']; blocker=report.get('blocker')
                 e.require(e.tree_snapshot(root)==before,'source changed during benchmark')
+            except runtime.RuntimeBlocked as exc:
+                blocker=exc.code; report.update(status='BLOCKED',reason=str(exc),blocker=blocker); status='BLOCKED'
             except (ValueError,OSError,KeyError,TypeError,subprocess.SubprocessError) as exc:
                 report.update(status='BLOCKED',reason=str(exc)); status='BLOCKED'
             folder.mkdir(exist_ok=True); e.save(folder/'benchmark-report.json',report)
             # Score both arms on the same pinned oracle; keep review/readiness separate.
             last=report.get('oracle') if arm=='baseline' else next((x['evidence'] for x in reversed(report.get('events',[])) if x['event']=='oracle' and x['evidence']['candidate']==report.get('candidate')),None)
             oracle_status=last.get('status') if last else None
-            rows.append({**common,'trial':trial,'arm':arm,'accepted':oracle_status=='PASS' if oracle_status in ('PASS','FAIL') and status in ('VERIFIED','FAILED') else None,'status':status,'oracle_status':oracle_status,'release_ready':status=='VERIFIED','seconds':round(time.time()-start,3),'calls':report.get('calls')})
+            rows.append({**common,'trial':trial,'arm':arm,'accepted':oracle_status=='PASS' if oracle_status in ('PASS','FAIL') and status in ('VERIFIED','FAILED') else None,'status':status,'oracle_status':oracle_status,'release_ready':status=='VERIFIED','seconds':round(time.time()-start,3),'calls':report.get('calls',0) if report.get('blocker') else report.get('calls'),'blocker':report.get('blocker')})
             e.save(out/'results.json',rows)
             if e.tree_snapshot(root)!=before: raise e.Invalid('source changed; benchmark stopped')
     result={'status':'INCOMPLETE' if any(r['status'] not in ('VERIFIED','FAILED') or r['oracle_status'] not in ('PASS','FAIL') for r in rows) else 'COMPLETE','rows':rows,'seed':a.seed,'limitations':'Single native session baseline versus headless driver; same wall cap and per-call cap, unequal actual calls; no token/cost equivalence or native plugin/cloud claim. Use isolated credentials/config and disable other harnesses. Blocked trials not scored.'}

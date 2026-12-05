@@ -36,6 +36,18 @@ class Parallel(unittest.TestCase):
         e.save(self.state,legacy)
         self.both()
         self.assertEqual(self.par('integrate')['status'],'INTEGRATED_UNVERIFIED')
+    def test_worker_batch_accepts_an_alias_for_its_parent(self):
+        alias=self.d/'alias'
+        actual=self.d/'actual'
+        actual.mkdir()
+        alias.symlink_to(actual,target_is_directory=True)
+        self.batch=alias/'batch'
+        self.both()
+        self.assertEqual(self.par('integrate')['status'],'INTEGRATED_UNVERIFIED')
+        self.assertTrue((actual/'batch'/'batch.json').is_file())
+    def test_batch_cannot_use_a_symlink_as_its_root(self):
+        self.batch.symlink_to(self.r,target_is_directory=True)
+        self.par('init',self.plan,expect=2)
     def test_overlap(self): self.p['workers'][1]['write_scope']=['a.py']; self.plan.write_text(json.dumps(self.p)); self.par('init',self.plan,expect=2)
     def test_outside_scope(self): self.p['workers'][1]['write_scope']=['protected.py']; self.plan.write_text(json.dumps(self.p)); self.par('init',self.plan,expect=2)
     def test_wrong_lease(self): self.par('init',self.plan,lease='wrong',expect=2)

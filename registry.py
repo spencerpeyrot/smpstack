@@ -21,8 +21,8 @@ def inventory(root):
     return result
 
 def stage(src,quarantine,apply=False):
-    quarantine=quarantine.absolute()
-    if quarantine!=quarantine.resolve(): raise ValueError('quarantine path must not traverse symlinks')
+    if quarantine.is_symlink(): raise ValueError('quarantine root must not be a symlink')
+    quarantine=quarantine.resolve()
     item=inventory_skill(src); dest=quarantine/item['name']/item['digest']; manage.safe(quarantine,dest)
     if apply:
         if dest.exists():

@@ -47,9 +47,10 @@ def worktree(root,path,base):
 
 
 def command(a):
-    root=a.repo.resolve(); state=a.state.resolve(); batch=a.batch.absolute()
+    e.require(not a.batch.is_symlink() and not a.state.is_symlink(),'batch and state roots must not be symlinks')
+    root=a.repo.resolve(); state=a.state.resolve(); batch=a.batch.resolve()
     e.require(e.git(root,'rev-parse','--show-toplevel').decode().strip()==str(root),'use repo root')
-    e.require(root not in batch.resolve().parents and batch.resolve()!=root and not batch.is_symlink() and batch.resolve()==batch,'batch must be canonical external path')
+    e.require(root not in batch.parents and batch!=root,'batch must be outside the repository')
     e.require(state not in (batch,batch/'batch.json') and batch not in state.parents and root not in state.parents,'state must be outside batch and repo')
     e.require(batch not in root.parents,'batch must not contain parent repo')
     with e.lock(state):

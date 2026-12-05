@@ -22,3 +22,12 @@ class Registry(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'source changed'):
                 registry.stage(self.src,self.q,True)
         self.assertEqual(list((self.q/'sample').iterdir()),[])
+    def test_stage_accepts_system_symlink_in_quarantine_ancestor(self):
+        actual=self.root/'actual'
+        actual.mkdir()
+        alias=self.root/'alias'
+        alias.symlink_to(actual,target_is_directory=True)
+        info=registry.stage(self.src,alias/'quarantine',True)
+        self.assertEqual(pathlib.Path(info['staged_path']).parents[1],actual.resolve()/'quarantine')
+        with self.assertRaisesRegex(ValueError,'root must not be a symlink'):
+            registry.stage(self.src,alias,True)

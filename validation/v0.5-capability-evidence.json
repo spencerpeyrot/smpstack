@@ -137,6 +137,38 @@
         "state": "PENDING_EVALUATION"
       },
       "status": "pending-held-out-evaluation"
+    },
+    {
+      "kind": "live-agent",
+      "scope": "fresh-context read-only handoff at 8a281f3",
+      "scratch_files_used": false,
+      "shared_workspace": true,
+      "status": "observed"
+    },
+    {
+      "kind": "deterministic-integration",
+      "result": {
+        "baseline": "a76001ec6cf5a709c7673d07e6ae31ef8e41992d",
+        "installer_preflight": "conflict; clean checkout preserved",
+        "new_managed_files": 48,
+        "prior_managed_files": 43,
+        "project_instructions_preserved": true,
+        "rollback": "817d898377ede0b8bd7c122528b06e0004e5318a",
+        "rollback_matches_prior_tree": true,
+        "status": "PASS",
+        "upgrade": "0e61db9957e33c8dcad7bc6824ab6452585722e9"
+      },
+      "scope": "working project upgrade from the reviewed prior installation and Git rollback"
+    },
+    {
+      "kind": "deterministic-integration",
+      "macos_jobs": "failed before portability follow-up",
+      "run_id": 47542403518,
+      "scope": "first GitHub advisory matrix",
+      "sha": "8a281f3c1c9d257a17808c7e2effc769ed15f8b3",
+      "status": "partial",
+      "ubuntu_latest_python_313": "PASS",
+      "ubuntu_latest_python_39": "PYTHON_UNAVAILABLE"
     }
   ],
   "platform": "Codex Cloud Linux"

@@ -1,0 +1,13 @@
+# Adaptive playbooks
+- Tiny, low-risk: inspect, edit, focused check. No separate plan or reviewer unless risk changes.
+- Bug: dev-discovery as needed, dev-debug, targeted regression, applicable project checks. Medium/high risk: verification-first and dev-review.
+- Feature: acceptance contract, discovery where needed, implement and test; dev-review. High risk: verification-first, architecture and release-decision.
+- Refactor: document behavior to preserve, baseline parity, dev-architecture, incremental changes, verification-first and dev-review.
+- Research: read-only discovery, evidence and options; no implementation unless requested.
+- Greenfield: clarify target and constraints, compare architecture, define testable vertical slice, build and validate; do not invent commitments.
+- Optimization: capture representative baseline, specify target and correctness guardrails, profile, implement, compare and review.
+- Uncertainty: explore competing hypotheses; experiment-funnel only if multiple prototypes are justified and authorized.
+- Parallel work: parallel-workstreams when genuinely independent units and supported native agents exist; otherwise sequential.
+- Strategic request: ambition-sprint / constraint-compression / product-reinvention as appropriate. For product experiments add experiment-lifecycle; for approved backlog batching add backlog-throughput.
+- Any high-risk change: verification-first, dev-review (independent if possible), release-decision. Missing mandatory evidence = blocked, not a pass.
+- Complex interrupted work: dev-handoff. Reproducible capability failure: capability-ledger. Periodic harness evaluation: harness-maturity and dev-skill-audit.

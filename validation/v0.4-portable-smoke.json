@@ -1,0 +1,28 @@
+{
+  "status": "VERIFIED",
+  "note": "Installed portable engine, scripted deterministic correction, no live Codex model",
+  "candidate": "b2d75dfd81f39654fc2375b1531cbb26adb64f63",
+  "evidence": {
+    "candidate": "b2d75dfd81f39654fc2375b1531cbb26adb64f63",
+    "checks": [
+      {
+        "exit_code": 0,
+        "id": "totals",
+        "output_bytes": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "process_group_cleanup_requested": true,
+        "seconds": 0.791,
+        "status": "PASS"
+      }
+    ],
+    "environment": {
+      "path": "/bin:/usr/bin:/opt/pyvenv/bin",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "python": "3.13.5"
+    },
+    "environment_digest": "abeb7d91efea582c52b26ea62b821aa1dfb8c31cb2c659715fa89bf0bcd0a4d5",
+    "oracle_digest": "fb64fd2249fb7550aab8c9bdfdb0951badab727fd9e22ea0c98672c34d8f6a82",
+    "status": "PASS",
+    "trust": "local execution; external oracle pin, not a protected CI attestation or security sandbox"
+  }
+}

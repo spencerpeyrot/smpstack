@@ -1,0 +1,6 @@
+# Validation record
+- Linux container, Python 3.13 / Git: full regression run 108 passed, exit 0. This run was discovered before the final scoring regression was added; see `v0.5-automated-tests.txt`.
+- Final targeted run: 23 passed, exit 0, including the additional oracle-vs-review scoring regression; see `v0.5-targeted-tests.txt`. Across the two runs 109 distinct test methods passed (86 existing + 23 new). The final full suite was not rerun as one invocation after adding the scoring test.
+- Installed portable smoke: original synthetic baseline failed external acceptance; deterministic correction passed exact revision checks; installed memory command staged, approved and retrieved a lesson. See `v0.5-smoke-evidence.json`. The plain benchmark fixture was also successfully prepared. No model executed during either preparation.
+- Fake CLI tests exercised real subprocess, candidate clones, review, bounded repair, oracle and paired trial orchestration. No real Codex executable or authenticated model available here; no live-client claim.
+- Protected CI, native plugin, Mac and cloud compatibility, custom skills, measured quality/cost gains, and automatic policy evolution remain unvalidated or unimplemented as described in `docs/LIVE-VALIDATION.md`. Prior v0.4 evidence retained separately.

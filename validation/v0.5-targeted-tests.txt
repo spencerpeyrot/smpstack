@@ -1,0 +1,28 @@
+test_gate_candidate_contract (test_release05.Fixture.test_gate_candidate_contract) ... ok
+test_gate_pass_and_fail (test_release05.Fixture.test_gate_pass_and_fail) ... ok
+test_gate_scope (test_release05.Fixture.test_gate_scope) ... ok
+test_gate_tampered_oracle (test_release05.Fixture.test_gate_tampered_oracle) ... ok
+test_gate_wrong_pin (test_release05.Fixture.test_gate_wrong_pin) ... ok
+test_gate_wrong_revision (test_release05.Fixture.test_gate_wrong_revision) ... ok
+test_oracle_score_separate_from_review (test_release05.Fixture.test_oracle_score_separate_from_review) ... ok
+test_paired_pilot (test_release05.Fixture.test_paired_pilot) ... ok
+test_pilot_blocked_not_scored (test_release05.Fixture.test_pilot_blocked_not_scored) ... ok
+test_pilot_existing_output (test_release05.Fixture.test_pilot_existing_output) ... ok
+test_pilot_rejects_installed_harness (test_release05.Fixture.test_pilot_rejects_installed_harness) ... ok
+test_pilot_rejects_passing_baseline (test_release05.Fixture.test_pilot_rejects_passing_baseline) ... ok
+test_pilot_rejects_tampered_oracle (test_release05.Fixture.test_pilot_rejects_tampered_oracle) ... ok
+test_pilot_requires_auth (test_release05.Fixture.test_pilot_requires_auth) ... ok
+test_cli_requires_approval (test_release05.Memory.test_cli_requires_approval) ... ok
+test_dedup (test_release05.Memory.test_dedup) ... ok
+test_invalid (test_release05.Memory.test_invalid) ... ok
+test_lifecycle (test_release05.Memory.test_lifecycle) ... ok
+test_project_isolation (test_release05.Memory.test_project_isolation) ... ok
+test_rank (test_release05.Memory.test_rank) ... ok
+test_review_pin (test_release05.Memory.test_review_pin) ... ok
+test_symlink (test_release05.Memory.test_symlink) ... ok
+test_tamper (test_release05.Memory.test_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 23.694s
+
+OK

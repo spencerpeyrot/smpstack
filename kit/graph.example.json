@@ -1,0 +1,56 @@
+{
+  "contract_digest": "ccecad444a6935256b70cf5aa443e8a644cabedc295a14159334a8512743a2a7",
+  "nodes": [
+    {
+      "depends_on": [],
+      "id": "discover",
+      "inputs": {
+        "instruction": "Inspect relevant repository context and identify constraints."
+      },
+      "primitive_id": "discover",
+      "required": true,
+      "write_scope": []
+    },
+    {
+      "depends_on": [
+        "discover"
+      ],
+      "id": "build",
+      "inputs": {
+        "instruction": "Implement the approved objective; establish relevant regression checks."
+      },
+      "primitive_id": "implement",
+      "required": true,
+      "write_scope": [
+        "src",
+        "tests"
+      ]
+    },
+    {
+      "depends_on": [
+        "build"
+      ],
+      "id": "review",
+      "inputs": {
+        "instruction": "Review the candidate against scope and acceptance. Label self-review honestly."
+      },
+      "primitive_id": "review",
+      "required": true,
+      "write_scope": []
+    },
+    {
+      "depends_on": [
+        "review"
+      ],
+      "id": "verify",
+      "inputs": {
+        "instruction": "Run pinned oracle on exact candidate commit."
+      },
+      "primitive_id": "verify",
+      "required": true,
+      "write_scope": []
+    }
+  ],
+  "schema_version": 1,
+  "task_id": "example"
+}

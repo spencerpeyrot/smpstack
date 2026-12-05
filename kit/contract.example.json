@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "task_id": "example",
+  "base_revision": "0000000000000000000000000000000000000000",
+  "objective": "Implement approved behavior",
+  "scope_in": ["src", "tests"],
+  "scope_out": [],
+  "risk": "medium",
+  "acceptance": [{"id":"acceptance","observable":"Expected behavior holds","oracle_id":"accept","required":true}],
+  "allowed_capabilities": ["read", "write", "check"],
+  "budgets": {"wall_seconds":1800,"max_nodes":8,"max_attempts":2,"max_concurrent":1},
+  "oracle_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+}

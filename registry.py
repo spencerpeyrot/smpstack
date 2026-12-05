@@ -7,7 +7,7 @@ ROOT=pathlib.Path(__file__).resolve().parent
 def inventory_skill(src):
     files=manage.files(src); name=manage.name_of(src/'SKILL.md')
     if any(f.name=='SKILL.md' and f.parent!=src for f in files): raise ValueError('nested skills must be separate')
-    entries=[{'path':f.relative_to(src).as_posix(),'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'executable':bool(f.stat().st_mode & 0o111)} for f in files]
+    entries=[{'path':f.relative_to(src).as_posix(),'sha256':hashlib.sha256(f.read_bytes()).hexdigest(),'executable':manage.executable(f)} for f in files]
     h=hashlib.sha256(json.dumps(entries,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     return {'name':name,'digest':h,'files':entries,'review_required':True,'warning':'Review all instructions, licenses, secrets, executable dependencies and overlap. Digest is identity, not safety.'}
 

@@ -4,3 +4,5 @@
 - Installed portable smoke: original synthetic baseline failed external acceptance; deterministic correction passed exact revision checks; installed memory command staged, approved and retrieved a lesson. See `v0.5-smoke-evidence.json`. The plain benchmark fixture was also successfully prepared. No model executed during either preparation.
 - Fake CLI tests exercised real subprocess, candidate clones, review, bounded repair, oracle and paired trial orchestration. No real Codex executable or authenticated model available here; no live-client claim.
 - Protected CI, native plugin, Mac and cloud compatibility, custom skills, measured quality/cost gains, and automatic policy evolution remain unvalidated or unimplemented as described in `docs/LIVE-VALIDATION.md`. Prior v0.4 evidence retained separately.
+
+- The subsequent Cloud development pass reran all 109 imported tests in one invocation. It also recorded native portable execution, installed and repository skill discovery, a separate isolated calculator check, and a blocked matched headless pilot. [Cloud evidence](v0.5-cloud-evidence.json) · [Development progress](../docs/DEVELOPMENT-PROGRESS.md)

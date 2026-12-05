@@ -7,6 +7,8 @@ def compare(rows):
     for r in rows:
         k=(r['task'],r['trial']); arm=r['arm']
         if arm not in ('baseline','devstack') or arm in pairs.setdefault(k,{}): raise ValueError('invalid/duplicate arm')
+        if r.get('status') not in (None,'VERIFIED','FAILED') or r.get('oracle_status') not in (None,'PASS','FAIL'):
+            raise ValueError('incomplete trial cannot be scored')
         if type(r['accepted']) is not bool: raise ValueError('accepted must be boolean')
         pairs[k][arm]=r
     if not pairs or any(set(x)!= {'baseline','devstack'} for x in pairs.values()): raise ValueError('complete matched pairs required')

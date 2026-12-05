@@ -57,7 +57,12 @@ class Autonomous(unittest.TestCase):
         plan=self.d/'workers.json'; plan.write_text(json.dumps({'workers':[{'id':'a','instruction':'a','write_scope':['a.py']},{'id':'b','instruction':'b','write_scope':['a.py']}]})); self.assertIn('overlapping',self.invoke('--workers',plan,expect=2)['reason']); self.assertFalse(self.run_dir.exists())
     def test_unauthorized_edit(self): self.scenario('outside'); self.assertIn('unauthorized path',self.invoke(expect=1)['reason']); self.assertEqual(e.head(self.repo),self.base)
     def test_unexpected_commit(self): self.scenario('commit'); self.assertIn('changed HEAD',self.invoke(expect=1)['reason'])
-    def test_bad_review(self): self.scenario('bad_review'); self.assertEqual(self.invoke(expect=1)['status'],'BLOCKED')
+    def test_bad_review(self):
+        self.scenario('bad_review')
+        result=self.invoke(expect=1)
+        self.assertEqual(result['status'],'BLOCKED')
+        calls=[ev['label'] for ev in result['events'] if ev['event']=='call-end']
+        self.assertEqual(calls,['build-1','review-1'])
     def test_review_mutation(self): self.scenario('review_mutation'); self.assertIn('review changed',self.invoke(expect=1)['reason'])
     def test_timeout(self): self.scenario('timeout'); self.assertIn('TIMEOUT',self.invoke('--call-timeout','1',expect=1)['reason'])
     def test_exit(self): self.scenario('exit'); self.assertIn('FAIL',self.invoke(expect=1)['reason'])

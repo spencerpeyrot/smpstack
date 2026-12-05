@@ -188,7 +188,13 @@ def directory_manifest(root):
 def oracle_config(root):
     rows=directory_manifest(root); conf=load(root/'checks.json'); exact(conf,'checks'); checks=conf['checks']; require(isinstance(checks,list) and bool(checks),'checks required'); ids=set()
     for c in checks:
-        exact(c,'id argv timeout_seconds'); require(identifier(c['id']) and c['id'] not in ids,'duplicate/invalid check'); ids.add(c['id']); require(isinstance(c['argv'],list) and c['argv'] and all(nonempty(a) and '\x00' not in a for a in c['argv']),'invalid argv'); require(integer(c['timeout_seconds'],1,3600),'invalid timeout')
+        keys='id argv timeout_seconds'
+        if isinstance(c,dict) and 'infra_exit_codes' in c:
+            keys+=' infra_exit_codes'
+            codes=c['infra_exit_codes']
+            require(isinstance(codes,list) and all(integer(code,1,255) for code in codes)
+                    and len(codes)==len(set(codes)),'invalid infrastructure exit codes')
+        exact(c,keys); require(identifier(c['id']) and c['id'] not in ids,'duplicate/invalid check'); ids.add(c['id']); require(isinstance(c['argv'],list) and c['argv'] and all(nonempty(a) and '\x00' not in a for a in c['argv']),'invalid argv'); require(integer(c['timeout_seconds'],1,3600),'invalid timeout')
     return checks,digest(rows)
 
 def materialize(root,rev,dst):
@@ -197,7 +203,9 @@ def materialize(root,rev,dst):
     for row in filter(None,rows):
         meta,raw=row.split(b'\t',1); mode,typ,oid=meta.decode().split(); path=raw.decode('utf-8'); require(safe_path(path) and typ=='blob' and mode in ('100644','100755'),'unsupported candidate tree entry: '+path)
         size=int(git(root,'cat-file','-s',oid)); total+=size; require(total<=256*1024*1024 and len(result)<20000,'candidate exceeds prototype size cap')
-        data=git(root,'cat-file','blob',oid); p=dst/path; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(data); p.chmod(0o755 if mode=='100755' else 0o644); result.append((path,hashlib.sha256(data).hexdigest(),mode))
+        data=git(root,'cat-file','blob',oid); p=dst/path; p.parent.mkdir(parents=True,exist_ok=True);
+        with p.open('xb') as out: out.write(data)
+        p.chmod(0o755 if mode=='100755' else 0o644); result.append((path,hashlib.sha256(data).hexdigest(),mode))
     return result
 
 def unchanged(root,rows):
@@ -213,7 +221,7 @@ def run_check(argv,cwd,env,seconds):
     import selectors
     start=time.monotonic(); sha=hashlib.sha256(); size=0; status='INFRA_ERROR'; code=None; proc=None; cleanup=True
     try:
-        proc=subprocess.Popen(argv,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
+        proc=subprocess.Popen(argv,cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
         with selectors.DefaultSelector() as sel:
             sel.register(proc.stdout,selectors.EVENT_READ)
             while True:
@@ -257,6 +265,8 @@ def evidence(root,c,rev,oracle,deadline):
                 argv=[a.replace('{oracle}',str(trusted)).replace('{python}',sys.executable) for a in check['argv']]
                 remaining=deadline-time.time()
                 r=run_check(argv,dst,env,min(remaining,check['timeout_seconds'])) if remaining>0 else {'status':'NOT_RUN'}
+                if r.get('exit_code') in check.get('infra_exit_codes',[]):
+                    r['status']='INFRA_ERROR'
                 if not unchanged(dst,rows) or oracle_config(trusted)[1]!=oh or oracle_config(oracle)[1]!=oh: r['status']='INFRA_ERROR'; r['reason']='tracked candidate or oracle modified during test'
                 result['checks'].append({'id':check['id'],**r})
                 if r.get('reason'): break

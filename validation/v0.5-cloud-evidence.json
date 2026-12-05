@@ -1,0 +1,145 @@
+{
+  "environment": {
+    "codex_cli": "0.172.0-alpha.2",
+    "git": "2.56.1",
+    "python": "3.12.14",
+    "surface": "Codex Cloud Linux workspace"
+  },
+  "headless_diagnostic": "Direct Codex model/turn probe rejected the managed token (HTTP 401); signed-in status alone did not establish a usable session.",
+  "headless_pilot": {
+    "limitations": "Single native session baseline versus headless driver; same wall cap and per-call cap, unequal actual calls; no token/cost equivalence or native plugin/cloud claim. Use isolated credentials/config and disable other harnesses. Blocked trials not scored.",
+    "rows": [
+      {
+        "accepted": null,
+        "arm": "devstack",
+        "base_revision": "9ba7f1df8b1e7bd966a819c880bead4cecfd0fd2",
+        "budget": {
+          "call_timeout": 30,
+          "max_calls": 2,
+          "wall_seconds": 600
+        },
+        "calls": 1,
+        "contract_digest": "b2f3143b5d323fed3260202d1513f62e507ffd71c312bd65c9f7c64e42d20fe8",
+        "model": "gpt-5.4",
+        "oracle_status": null,
+        "oracle_version": "fb64fd2249fb7550aab8c9bdfdb0951badab727fd9e22ea0c98672c34d8f6a82",
+        "process": {
+          "exit_code": 1,
+          "output_bytes": 2444,
+          "output_sha256": "f9d75d66041055ab7a01f7c256f166d2b615729d0c117a38ebaaff27c754cd7b",
+          "process_group_cleanup_requested": true,
+          "seconds": 1.484,
+          "status": "FAIL"
+        },
+        "release_ready": false,
+        "seconds": 1.571,
+        "status": "BLOCKED",
+        "task": "smoke",
+        "trial": 1
+      },
+      {
+        "accepted": null,
+        "arm": "baseline",
+        "base_revision": "9ba7f1df8b1e7bd966a819c880bead4cecfd0fd2",
+        "budget": {
+          "call_timeout": 30,
+          "max_calls": 2,
+          "wall_seconds": 600
+        },
+        "calls": 1,
+        "contract_digest": "b2f3143b5d323fed3260202d1513f62e507ffd71c312bd65c9f7c64e42d20fe8",
+        "model": "gpt-5.4",
+        "oracle_status": null,
+        "oracle_version": "fb64fd2249fb7550aab8c9bdfdb0951badab727fd9e22ea0c98672c34d8f6a82",
+        "process": {
+          "exit_code": 1,
+          "output_bytes": 2444,
+          "output_sha256": "8507f641f05e22fc1472be4bd4ece5807ce4e7a11df19c6546d6b018c76ee060",
+          "process_group_cleanup_requested": true,
+          "seconds": 1.45,
+          "status": "FAIL"
+        },
+        "release_ready": false,
+        "seconds": 1.504,
+        "status": "BLOCKED",
+        "task": "smoke",
+        "trial": 1
+      }
+    ],
+    "seed": 42,
+    "status": "INCOMPLETE"
+  },
+  "import_baseline": {
+    "full_suite_passed": 109,
+    "revision": "b29a4c8895b08345c0ab4bdd6211cac98cb39d67"
+  },
+  "isolated_external_smoke": {
+    "checks": {
+      "baseline": {
+        "candidate": "52343f9beacc96e39af155706bb415732def5a5c",
+        "checks": [
+          {
+            "exit_code": 1,
+            "id": "totals",
+            "output_bytes": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "process_group_cleanup_requested": true,
+            "seconds": 0.167,
+            "status": "FAIL"
+          }
+        ],
+        "contract_digest": "6365ae623cfc0ff05837f0bef7eee73a25abe11de1234fd25ffb50a986d0892f",
+        "oracle_digest": "3565c6007cbb4411b424c00c70f7703da449593d83b6703c92fac7d85a808d17",
+        "status": "FAIL"
+      },
+      "candidate": {
+        "candidate": "295d189cbab2302d1145505332d359392fa9cb74",
+        "checks": [
+          {
+            "exit_code": 0,
+            "id": "totals",
+            "output_bytes": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "process_group_cleanup_requested": true,
+            "seconds": 0.281,
+            "status": "PASS"
+          }
+        ],
+        "contract_digest": "6365ae623cfc0ff05837f0bef7eee73a25abe11de1234fd25ffb50a986d0892f",
+        "oracle_digest": "3565c6007cbb4411b424c00c70f7703da449593d83b6703c92fac7d85a808d17",
+        "status": "PASS"
+      }
+    },
+    "governance": "development smoke in same Cloud workspace; protected CI not configured",
+    "method": "host checker with bubblewrap candidate process"
+  },
+  "portable_native_smoke": {
+    "baseline": "52343f9beacc96e39af155706bb415732def5a5c",
+    "baseline_oracle": "FAIL",
+    "candidate": "295d189cbab2302d1145505332d359392fa9cb74",
+    "checkpoint_reopened": true,
+    "checks": [
+      {
+        "exit_code": 0,
+        "id": "totals",
+        "output_bytes": 0,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "process_group_cleanup_requested": true,
+        "seconds": 0.022,
+        "status": "PASS"
+      }
+    ],
+    "fresh_task_handoff": "not run",
+    "oracle_digest": "fb64fd2249fb7550aab8c9bdfdb0951badab727fd9e22ea0c98672c34d8f6a82",
+    "review": "same native agent",
+    "status": "VERIFIED"
+  },
+  "recorded_on": "2026-12-05",
+  "skill_discovery": {
+    "discovery_errors": 0,
+    "installed_plugin": "devstack:dev-mode",
+    "model_trigger": "not measured",
+    "plugin_read_skill_count": 18,
+    "repo": "dev-mode"
+  }
+}

@@ -27,6 +27,9 @@ def safe(root,dst):
         if x.is_symlink(): raise ValueError(f'symlink: {x}')
         if n<len(rel.parts) and x.exists() and not x.is_dir(): raise ValueError(f'non-directory parent: {x}')
 
+def executable(path):
+    return bool(path.stat().st_mode & 0o111)
+
 def install(root, apply):
     root=root.resolve()
     if not (root/'.git').exists(): raise ValueError('target must be a git repository root')
@@ -41,13 +44,14 @@ def install(root, apply):
     for src,dst in pairs:
         safe(root,dst)
         if dst.exists():
-            if not dst.is_file() or dst.read_bytes()!=src.read_bytes(): raise ValueError(f'conflict: {dst}; no changes made during preflight')
+            if not dst.is_file() or dst.read_bytes()!=src.read_bytes() or executable(dst)!=executable(src): raise ValueError(f'conflict: {dst}; no changes made during preflight')
         else: additions.append((src,dst))
     for src,dst in additions:
         print('ADD',dst.relative_to(root))
         if apply:
             dst.parent.mkdir(parents=True,exist_ok=True)
             with dst.open('xb') as f: f.write(src.read_bytes())
+            if executable(src): dst.chmod(dst.stat().st_mode | ((dst.stat().st_mode & 0o444) >> 2))
     print(f'{len(additions)} additions; {len(pairs)-len(additions)} identical. Merge .devstack/AGENTS.fragment.md and configure checks.json manually.')
 
 def import_skill(src,apply):

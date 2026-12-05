@@ -12,6 +12,6 @@ description: "Review a candidate revision for safe exposure or shipment using ve
 5. If user/harness explicitly authorizes rollout, follow existing release procedures and verify actual revision/environment and telemetry. Stop or roll back per authorized policy; never bypass protected branches or required approvals. Keep staged work visible until decided.
 
 ## Output
-Evidence packet: revision, check summary (PASS/FAIL/NOT RUN/N/A), user value, residual risks, exposure/rollback, decision and approval owner. Report actual rollout outcome separately. A fresh reviewer is preferred for high-risk changes; human judgment remains accountable.
+Evidence packet: revision, check summary (PASS/FAIL/BLOCKED/NOT RUN/N/A), user value, residual risks, exposure/rollback, decision and approval owner. Report actual rollout outcome separately. A fresh reviewer is preferred for high-risk changes; human judgment remains accountable.
 
 Source: essay pp. 5–6, 11, 16–18.

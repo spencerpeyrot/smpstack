@@ -47,9 +47,10 @@ def worktree(root,path,base):
 
 
 def command(a):
-    root=a.repo.resolve(); state=a.state.resolve(); batch=a.batch.absolute()
+    e.require(not a.batch.is_symlink() and not a.state.is_symlink(),'batch and state roots must not be symlinks')
+    root=a.repo.resolve(); state=a.state.resolve(); batch=a.batch.resolve()
     e.require(e.git(root,'rev-parse','--show-toplevel').decode().strip()==str(root),'use repo root')
-    e.require(root not in batch.resolve().parents and batch.resolve()!=root and not batch.is_symlink() and batch.resolve()==batch,'batch must be canonical external path')
+    e.require(root not in batch.parents and batch!=root,'batch must be outside the repository')
     e.require(state not in (batch,batch/'batch.json') and batch not in state.parents and root not in state.parents,'state must be outside batch and repo')
     e.require(batch not in root.parents,'batch must not contain parent repo')
     with e.lock(state):
@@ -57,7 +58,7 @@ def command(a):
         e.require(s['status']=='RUNNING' and active and active['lease']==a.lease and e.PRIMITIVES[nodes[active['node']]['primitive_id']][0]=='write','live parent write lease required')
         e.require(time.time()<s['started']+c['budgets']['wall_seconds'],'parent deadline exceeded')
         node=nodes[active['node']]; base=e.head(root)
-        e.require(clean(root) and e.tree_snapshot(root)==active['snapshot'],'parent worktree changed; do not integrate into unrelated changes')
+        e.require(clean(root) and e.tree_snapshot(root,doc['schema_version'])==active['snapshot'],'parent worktree changed; do not integrate into unrelated changes')
         batch.mkdir(mode=0o700,parents=True,exist_ok=True); meta=batch/'batch.json'
         with e.lock(meta):
             binding={'repo':str(root),'state':str(state),'lease':a.lease,'node':node['id'],'base':base,'contract_digest':e.digest(c)}
@@ -89,7 +90,7 @@ def command(a):
                     # Do not write to a preexisting path; Git apply uses stdin instead.
                     env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')}; env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull,GIT_NO_REPLACE_OBJECTS='1')
                     subprocess.run(['git','-c','core.hooksPath='+os.devnull,'apply','--index','--binary','-'],cwd=p,input=patch,env=env,check=True,capture_output=True,timeout=30)
-                e.require(e.head(root)==base and clean(root) and e.tree_snapshot(root)==active['snapshot'],'parent changed during integration')
+                e.require(e.head(root)==base and clean(root) and e.tree_snapshot(root,doc['schema_version'])==active['snapshot'],'parent changed during integration')
                 e.git(p,'-c','user.name=Devstack integration','-c','user.email=devstack@localhost','-c','commit.gpgSign=false','commit','-m','Integrate Devstack worker batch')
                 r=e.head(p); e.check_candidate(root,c,r); check_worker(root,base,r,node['write_scope']); e.require(clean(p),'integration is dirty'); data['integrated']=r; e.save(meta,data)
             return report(data,batch)

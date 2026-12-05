@@ -1,0 +1,25 @@
+{
+  "behavioral_agent_trials": 0,
+  "cases": [
+    "help-copy",
+    "catalog-filter",
+    "tenant-isolation"
+  ],
+  "checkpoint": "e6fed7985ac40d2fc168042698e110145c52a85c",
+  "independent_review": [
+    "legacy compare accepted contradictory failed verdict / unequal effort / over-budget",
+    "public native checker executed candidates in the checker process",
+    "loopback infrastructure failure treated as calibration failure"
+  ],
+  "launch_state": "six standalone offline packets prepared; phone launch and UI attachment transfer not yet observed",
+  "pilot": "p01",
+  "plan_digest": "c8e2ffab9fd7930e77730c8f19ae8b194f82d045f73909810b003a782197ba62",
+  "private_repo_provisioning": "GitHub integration returned HTTP 403",
+  "reference_transport_calibration": {
+    "agent_trials": 0,
+    "checks_per_candidate": 2,
+    "kind": "deterministic-integration",
+    "round_trips": 6,
+    "status": "PASS"
+  }
+}

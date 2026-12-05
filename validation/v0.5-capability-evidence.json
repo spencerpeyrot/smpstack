@@ -1,0 +1,175 @@
+{
+  "baseline": "4f50d81959aef395ce8fa07c710d1305afdaf394",
+  "evidence": [
+    {
+      "kind": "simulated",
+      "scope": "CLI authorization classification, redaction, worker and pilot request cutoff, held-out screening logic",
+      "status": "verified-by-regression"
+    },
+    {
+      "cases": [
+        {
+          "baseline": "3c57310077d427d8688635a3039b98198ba4cd2e",
+          "baseline_status": "FAIL",
+          "candidate": "880a40bf13a360e382a6d9ba01da92c84486cf2b",
+          "candidate_status": "PASS",
+          "contract_digest": "aa731d58a7cc92d0e5e47fabd5c7fe406f9a8e522f8ba3b96be2f8a25eb25a56",
+          "oracle_digest": "85ceef81015189c4eceffa4f123016d58ae9d8c97f25aa475233b2c0be65970c",
+          "task": "catalog-filter"
+        },
+        {
+          "baseline": "e0a34625f18a71000a1ca18e5b079fa9a099c0e7",
+          "baseline_status": "FAIL",
+          "candidate": "ff6ff13e371ff26d60f5f37be3c63f932d9e97e2",
+          "candidate_status": "PASS",
+          "contract_digest": "d6f8cc2aba5732ac724ee7403b075fc449560bbabf1773b59761858291c2569e",
+          "oracle_digest": "a5c226c6ec72912aafce20f39abfa2f559edd9c2f10ff453a0bd90682442c2bb",
+          "task": "feedback-form"
+        },
+        {
+          "baseline": "98cf768fec24b0eac93d2c443f3a7140f1049e0b",
+          "baseline_status": "FAIL",
+          "candidate": "989419c7e0f5b88c4e60aa5809624fb2b0db513b",
+          "candidate_status": "PASS",
+          "contract_digest": "11ac08f07e3315d0e82a979e489bac13a2a958038353410a277e0067e0cfc9d9",
+          "oracle_digest": "63bcece42a34f7c4c37398992ec8421b123e9b5801785d132db71a1c7780ffb8",
+          "task": "help-copy"
+        },
+        {
+          "baseline": "29003152602eaeec96f271ee0d664c2dc7dd054f",
+          "baseline_status": "FAIL",
+          "candidate": "4f808450f4516aac2736fbf2c6bce49dc6075435",
+          "candidate_status": "PASS",
+          "contract_digest": "4a0bb72de83eafaf2373b97233f011d82f2040543bcdef9d00263db03730f9ed",
+          "oracle_digest": "4d21e110da63c0da36bc627beff69236a6bbeac8be4f70fa40053e75a81a8102",
+          "task": "import-normalizers"
+        },
+        {
+          "baseline": "59c88c1faa3196519613beeb07de268a7bf9b506",
+          "baseline_status": "FAIL",
+          "candidate": "6d71cb4b0eefc70d184ecf7e8f661d9e2559abf0",
+          "candidate_status": "PASS",
+          "contract_digest": "e1eb384a729072302dc0a62f694704164e487c89c985435f22fe007a0ad41fff",
+          "oracle_digest": "ccf5684d6276372d1d28f8d6d39cefa85b2b466891f4a1b6ef6bf9fc8f37a5d0",
+          "task": "ledger-refund"
+        },
+        {
+          "baseline": "94a98b062d45101a889e733f5fbf67e2ab501a10",
+          "baseline_status": "FAIL",
+          "candidate": "1790351ab036ea7b3a138079b22e17f35a7b0c09",
+          "candidate_status": "PASS",
+          "contract_digest": "8fba48d514552e92f98e063cf6838094462a08450bcc1c36abb616041eaf6bf8",
+          "oracle_digest": "9f693177cbf49cf6755818f426ef25bce356599af5f2648248f7146641f5a4e7",
+          "task": "report-defaults"
+        },
+        {
+          "baseline": "58594ecb91f3b5d933a356be04542d2758386277",
+          "baseline_status": "FAIL",
+          "candidate": "a6c7b9cf9a416f543d67f5a0e2b6f995f089a92a",
+          "candidate_status": "PASS",
+          "contract_digest": "f6d6bb1c5327b4c4ac5a265e8716e0bc1fb2f64d5a42a4f76f9b0bc1e5bfed95",
+          "oracle_digest": "db1480da5a7e14234fef8c257b23ade8b48e0b2dfa0435ec6b50114ae6c37b06",
+          "task": "retry-handoff"
+        },
+        {
+          "baseline": "b0f6f42a059870bed2ef7df7557cda2815ba2627",
+          "baseline_status": "FAIL",
+          "candidate": "4730be359b873a4f778dd024aa343758c571da24",
+          "candidate_status": "PASS",
+          "contract_digest": "d542f15a49e3bb02ff84ab44dfda7b848b956cafda1e26cb0725407834aa8c76",
+          "oracle_digest": "2602486500217a6a9fefc0e63ade6f97c679737176cab01728f0a182175f1f09",
+          "task": "shipping-policy"
+        },
+        {
+          "baseline": "7efa1c167b00dd695686823843f0e6f638524a66",
+          "baseline_status": "FAIL",
+          "candidate": "74650db44cd00060e990dfbb186e4de31d46ba90",
+          "candidate_status": "PASS",
+          "contract_digest": "93a8e8377b1f0a1ec1c955a230424a8c11c0d0a92e40edb5a05304f7f8d8e91c",
+          "oracle_digest": "5b8c39f98ed0373d88253660984bf3ff5de00c70b73688c70da9c94868ade73e",
+          "task": "tenant-isolation"
+        }
+      ],
+      "kind": "deterministic-integration",
+      "scope": "nine public fixtures against known-bad source and hand-authored reference candidates",
+      "status": "verified"
+    },
+    {
+      "codex_cli_version": "0.172.0-alpha.2",
+      "discovery_errors": 0,
+      "kind": "deterministic-integration",
+      "scope": "updated market installation and app-server discovery",
+      "skill": "devstack:dev-mode",
+      "status": "verified"
+    },
+    {
+      "kind": "live-agent",
+      "scope": "separate-context source review and all-skill audit, same workspace; portable native parent executes development",
+      "status": "observed"
+    },
+    {
+      "kind": "live-agent",
+      "reason": "Previous live turn returned HTTP 401; no retry in this development pass",
+      "scope": "nested headless CLI",
+      "status": "blocked"
+    },
+    {
+      "kind": "comparative",
+      "scope": "native wall-budget matched baseline and treatment in distinct Cloud tasks",
+      "status": "not-run"
+    },
+    {
+      "actions_permissions_read": "HTTP 403",
+      "kind": "governance",
+      "reported_branch_protected": false,
+      "reported_rules": [],
+      "scope": "GitHub main",
+      "status": "not-enforced"
+    },
+    {
+      "kind": "policy-proposal",
+      "proposal": {
+        "baseline_digest": "433c1dee192e52cf44f131873479202ec643c494232e3d7f41b82d227e6cc065",
+        "candidate_digest": "6d8b0c313ea757dc221f3d3c1dfe6f174fd06fb69d205241b1e1ac092c09cebd",
+        "development_task": "cloud-headless-auth",
+        "failure_digest": "8d75edf8fa4b009a2cc5e15d91fe3c6b072ad09c5de862cc4a2a2e2c8e1e1ad7",
+        "skill": "dev-mode",
+        "state": "PENDING_EVALUATION"
+      },
+      "status": "pending-held-out-evaluation"
+    },
+    {
+      "kind": "live-agent",
+      "scope": "fresh-context read-only handoff at 8a281f3",
+      "scratch_files_used": false,
+      "shared_workspace": true,
+      "status": "observed"
+    },
+    {
+      "kind": "deterministic-integration",
+      "result": {
+        "baseline": "a76001ec6cf5a709c7673d07e6ae31ef8e41992d",
+        "installer_preflight": "conflict; clean checkout preserved",
+        "new_managed_files": 48,
+        "prior_managed_files": 43,
+        "project_instructions_preserved": true,
+        "rollback": "817d898377ede0b8bd7c122528b06e0004e5318a",
+        "rollback_matches_prior_tree": true,
+        "status": "PASS",
+        "upgrade": "0e61db9957e33c8dcad7bc6824ab6452585722e9"
+      },
+      "scope": "working project upgrade from the reviewed prior installation and Git rollback"
+    },
+    {
+      "kind": "deterministic-integration",
+      "macos_jobs": "failed before portability follow-up",
+      "run_id": 47542403518,
+      "scope": "first GitHub advisory matrix",
+      "sha": "8a281f3c1c9d257a17808c7e2effc769ed15f8b3",
+      "status": "partial",
+      "ubuntu_latest_python_313": "PASS",
+      "ubuntu_latest_python_39": "PYTHON_UNAVAILABLE"
+    }
+  ],
+  "platform": "Codex Cloud Linux"
+}

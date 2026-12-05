@@ -14,3 +14,11 @@ The current package is an experimental release. The synthetic tests cannot estab
 
 ## Benchmark and final gate
 Use `evals/prepare_smoke.py --plain` and `evals/benchmark.py` as documented. Collect actual model usage/cost and compare accepted outcomes, calls, latency and review burden. Expand to held-out bug/feature/refactor/performance cases with repeat trials. Test plugin skills separately against the same native session, then ablate one component at a time. Do not conclude superiority from the single calculator fixture. Configure an externally governed required check and isolated runner as in `kit/ACCEPTANCE.md`. Integrate the user's existing reviewed skills without overwrites. A final release must record each live test, actual environment and result, benchmark limitations, and the independent CI configuration; unresolved items stay open.
+
+## Recorded Cloud run
+
+The Cloud development pass verified repository and installed plugin discovery on the Codex CLI and executed the portable workflow using the native Cloud agent. Nested CLI turns failed authentication. The run leaves Mac, phone launch, fresh-task handoff, matched behavioral efficacy and protected required-check configuration open. [Development progress](DEVELOPMENT-PROGRESS.md)
+
+## Next isolated sessions
+
+Use the [native benchmark provisioning guide](../evals/NATIVE.md) for separate Cloud tasks. A missing headless sign-in or rejected turn is an infrastructure blocker. Continue the default workflow in the native parent. Use the [governed CI guide](../kit/GOVERNED-CI.md) to provision a dedicated status publisher and verify enforcement independently.

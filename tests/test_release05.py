@@ -18,6 +18,15 @@ class Memory(unittest.TestCase):
     def test_dedup(self):
         h=self.stage(); self.assertEqual(h,self.stage()); memory.change(self.p,'approve',digest=h); self.stage(); self.assertEqual(len(memory.read_store(self.p)['approved']),1); self.assertFalse(memory.read_store(self.p)['pending'])
     def test_invalid(self): self.assertRaises(ValueError,self.stage,dict(self.x,tags=['x','x']))
+    def test_due_lesson_requires_recheck_before_retrieval(self):
+        stale=self.stage(dict(self.x,recheck_after='2000-01-01'))
+        current=self.stage(dict(self.x,recheck_after='9999-01-01'))
+        for digest in (stale,current):
+            memory.change(self.p,'approve',digest=digest)
+        self.assertEqual([r['digest'] for r in memory.retrieve(self.p,'one',['python'])],[current])
+        self.assertIn(stale,memory.read_store(self.p)['approved'])
+        with self.assertRaises(ValueError):
+            self.stage(dict(self.x,recheck_after='2000-02-30'))
     def test_rank(self):
         for x in (self.x,dict(self.x,title='Other',tags=['python'])):
             h=self.stage(x); memory.change(self.p,'approve',digest=h)
@@ -45,9 +54,41 @@ class Fixture(unittest.TestCase):
         a=dict(repo=self.r,contract=self.cpath,oracle=self.o,output=self.d/'results',model='fake-model',codex=str(self.fake),trials=1,seed=42,max_calls=6,call_timeout=5,authorize=True); a.update(kw); return benchmark.pilot(types.SimpleNamespace(**a))
     def test_gate_pass_and_fail(self):
         self.assertEqual(self.gate()['status'],'FAIL'); rev=self.fixed(); result=self.gate(); self.assertEqual(result['status'],'PASS'); self.assertEqual(result['candidate'],rev)
+    def test_high_risk_passing_oracle_requires_approval_and_nonzero_exit(self):
+        self.c['risk']='high'
+        e.save(self.cpath,self.c)
+        rev=self.fixed()
+        result=subprocess.run([sys.executable,str(ROOT/'kit/acceptance.py'),
+                               '--repo',str(self.r),'--contract',str(self.cpath),
+                               '--oracle',str(self.o),'--contract-digest',e.digest(self.c),
+                               '--revision',rev],capture_output=True,check=False)
+        self.assertEqual(result.returncode,3,result.stdout)
+        data=json.loads(result.stdout)
+        self.assertEqual(data['status'],'NEEDS_APPROVAL')
+        self.assertEqual(data['evidence']['status'],'PASS')
+        self.assertTrue(data['approval_required'])
+    def test_gate_blocks_a_change_to_the_original_checkout_during_verification(self):
+        rev=self.fixed()
+        with (self.o/'accept.py').open('a') as checker:
+            checker.write(f'Path({str(self.r / "new-file")!r}).touch()\n')
+        self.c['oracle_digest']=e.oracle_config(self.o)[1]
+        e.save(self.cpath,self.c)
+        result=self.gate(rev)
+        self.assertEqual(result['status'],'BLOCKED')
+        self.assertIn('checkout changed',result['evidence']['reason'])
     def test_gate_wrong_revision(self): self.fixed(); self.assertRaises(ValueError,self.gate,self.base)
     def test_gate_wrong_pin(self): self.assertRaises(ValueError,self.gate,h='a'*64)
     def test_gate_tampered_oracle(self): (self.o/'accept.py').write_text('pass'); self.assertEqual(self.gate()['status'],'BLOCKED')
+    def test_gate_distinguishes_pinned_infrastructure_exit(self):
+        config=e.load(self.o/'checks.json')
+        config['checks'][0]['infra_exit_codes']=[125]
+        e.save(self.o/'checks.json',config)
+        (self.o/'accept.py').write_text('raise SystemExit(125)\n')
+        self.c['oracle_digest']=e.oracle_config(self.o)[1]
+        e.save(self.cpath,self.c)
+        result=self.gate()
+        self.assertEqual(result['status'],'BLOCKED')
+        self.assertEqual(result['evidence']['checks'][0]['status'],'INFRA_ERROR')
     def test_gate_scope(self):
         (self.r/'protected.py').write_text('bad'); self.commit(); self.assertEqual(self.gate()['status'],'BLOCKED')
     def test_gate_candidate_contract(self):
@@ -57,7 +98,22 @@ class Fixture(unittest.TestCase):
     def test_oracle_score_separate_from_review(self):
         self.fake.write_text(self.fake.read_text().replace("failed=scenario=='review_fail' and (cwd/'a.py').read_text()!='value=2\\n'", "failed=True")); x=self.pilot(); self.assertEqual(x['status'],'COMPLETE'); row=next(r for r in x['rows'] if r['arm']=='devstack'); self.assertTrue(row['accepted']); self.assertFalse(row['release_ready'])
     def test_pilot_blocked_not_scored(self):
-        self.fake.write_text('#!/usr/bin/env python3\nraise SystemExit(8)\n'); x=self.pilot(); self.assertEqual(x['status'],'INCOMPLETE'); self.assertNotIn('comparison',x)
+        self.fake.write_text('#!/usr/bin/env python3\nraise SystemExit(8)\n'); x=self.pilot(); self.assertEqual(x['status'],'INCOMPLETE'); self.assertNotIn('comparison',x); self.assertEqual([r['calls'] for r in x['rows']],[1,1]); self.assertTrue(all(r['accepted'] is None for r in x['rows']))
+    def test_pilot_auth_rejection_records_all_arms_and_stops_requests(self):
+        self.fake.write_text("""#!/usr/bin/env python3
+import json
+import sys
+if sys.argv[1]=='login':
+    print('Logged in using ChatGPT')
+    sys.exit(0)
+print(json.dumps({'type':'error','message':'401 Unauthorized'}))
+sys.exit(1)
+""")
+        x=self.pilot(trials=2)
+        self.assertEqual(x['status'],'INCOMPLETE')
+        self.assertEqual([r['calls'] for r in x['rows']],[1,0,0,0])
+        self.assertEqual({r['blocker'] for r in x['rows']},{'CLI_AUTH_REJECTED'})
+        self.assertTrue(all(r['accepted'] is None for r in x['rows']))
     def test_pilot_requires_auth(self): self.assertRaises(ValueError,self.pilot,authorize=False); self.assertFalse((self.d/'results').exists())
     def test_pilot_rejects_passing_baseline(self): self.c['base_revision']=self.fixed(); e.save(self.cpath,self.c); self.assertRaises(ValueError,self.pilot)
     def test_pilot_rejects_tampered_oracle(self): (self.o/'accept.py').write_text('pass'); self.assertRaises(ValueError,self.pilot)

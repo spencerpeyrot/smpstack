@@ -19,6 +19,9 @@ assert mode=='workspace-write' and 'DEVSTACK WORKER' in prompt
 spec=json.loads(prompt.split('\n',1)[1])
 if scenario=='timeout': time.sleep(5)
 if scenario=='exit': sys.exit(9)
+if scenario=='auth_rejected':
+    print(json.dumps({'type':'turn.failed','error':{'message':'HTTP 401 Unauthorized sensitive response'}}))
+    sys.exit(1)
 if scenario=='outside': (cwd/'protected.py').write_text('bad')
 if scenario=='commit':
     import subprocess
@@ -57,9 +60,23 @@ class Autonomous(unittest.TestCase):
         plan=self.d/'workers.json'; plan.write_text(json.dumps({'workers':[{'id':'a','instruction':'a','write_scope':['a.py']},{'id':'b','instruction':'b','write_scope':['a.py']}]})); self.assertIn('overlapping',self.invoke('--workers',plan,expect=2)['reason']); self.assertFalse(self.run_dir.exists())
     def test_unauthorized_edit(self): self.scenario('outside'); self.assertIn('unauthorized path',self.invoke(expect=1)['reason']); self.assertEqual(e.head(self.repo),self.base)
     def test_unexpected_commit(self): self.scenario('commit'); self.assertIn('changed HEAD',self.invoke(expect=1)['reason'])
-    def test_bad_review(self): self.scenario('bad_review'); self.assertEqual(self.invoke(expect=1)['status'],'BLOCKED')
+    def test_bad_review(self):
+        self.scenario('bad_review')
+        result=self.invoke(expect=1)
+        self.assertEqual(result['status'],'BLOCKED')
+        calls=[ev['label'] for ev in result['events'] if ev['event']=='call-end']
+        self.assertEqual(calls,['build-1','review-1'])
     def test_review_mutation(self): self.scenario('review_mutation'); self.assertIn('review changed',self.invoke(expect=1)['reason'])
     def test_timeout(self): self.scenario('timeout'); self.assertIn('TIMEOUT',self.invoke('--call-timeout','1',expect=1)['reason'])
+    def test_first_worker_auth_rejection_stops_siblings_and_review(self):
+        self.scenario('auth_rejected')
+        plan=self.d/'workers.json'
+        plan.write_text(json.dumps({'workers':[{'id':'a','instruction':'a','write_scope':['a.py']},
+                                              {'id':'b','instruction':'b','write_scope':['b.py']}]}))
+        out=self.invoke('--workers',plan,expect=1)
+        self.assertEqual(out['blocker'],'CLI_AUTH_REJECTED')
+        self.assertEqual(out['calls'],1)
+        self.assertNotIn('sensitive response',json.dumps(out))
     def test_exit(self): self.scenario('exit'); self.assertIn('FAIL',self.invoke(expect=1)['reason'])
     def test_budget(self): self.scenario('repair'); out=self.invoke('--max-calls','2',expect=1); self.assertEqual(out['calls'],2); self.assertIn('budget',out['reason'])
     def test_auth(self): self.assertIn('authorize',self.invoke(expect=2,authorize=False)['reason']); self.assertFalse(self.run_dir.exists())

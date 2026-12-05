@@ -1,0 +1,15 @@
+{
+  "applicability": "Authenticated headless Codex evaluation on managed Cloud environments.",
+  "evidence_digest": "8dc7162c9402fc7d4c0a06707fb2b48bb1c9c4e457a39466ea8b8135670d39fb",
+  "kind": "failure",
+  "observation": "In the Cloud pilot, login status reported ChatGPT but a live turn returned HTTP 401 and both matched arms were blocked. A model turn is required to establish that the configured credentials can run the pilot.",
+  "project": "devstack",
+  "recheck_after": "2027-01-05",
+  "revision": "b29a4c8895b08345c0ab4bdd6211cac98cb39d67",
+  "tags": [
+    "cloud",
+    "benchmark",
+    "authentication"
+  ],
+  "title": "Probe live Codex turns before counting model trials"
+}

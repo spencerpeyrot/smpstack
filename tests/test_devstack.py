@@ -1,4 +1,4 @@
-import importlib.util, json, pathlib, shutil, subprocess, sys, tempfile, unittest
+import importlib.util, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 R=pathlib.Path(__file__).resolve().parent.parent
 
 def load(name,path):
@@ -35,6 +35,36 @@ class Repo(unittest.TestCase):
     def test_install_and_repeat(self):
         self.assertEqual(self.install().returncode,0); self.assertIn('0 additions',self.install().stdout)
         for f in m.files(m.SKILLS): self.assertEqual(f.read_bytes(),(self.root/'.agents/skills'/f.relative_to(m.SKILLS)).read_bytes())
+    def test_installed_driver_help_keeps_committed_project_clean(self):
+        self.assertEqual(self.install().returncode,0)
+        self.git('add','.')
+        self.git('commit','-qm','Install portable Devstack')
+        env=os.environ.copy()
+        env.pop('PYTHONDONTWRITEBYTECODE', None)
+        result=subprocess.run([sys.executable,str(self.root/'.devstack/autonomous.py'),'--help'],
+                              cwd=self.root,env=env,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        status=subprocess.check_output(['git','status','--porcelain','--untracked-files=all'],cwd=self.root)
+        self.assertEqual(status,b'')
+    def test_install_preserves_executable_skill_asset_and_detects_mode_drift(self):
+        canonical=self.root/'canonical'
+        skill=canonical/'custom'
+        skill.mkdir(parents=True)
+        (skill/'SKILL.md').write_text('---\nname: custom\ndescription: Test skill\n---\n')
+        script=skill/'check.sh'
+        script.write_text('#!/bin/sh\nexit 0\n')
+        script.chmod(0o755)
+        old=m.SKILLS
+        m.SKILLS=canonical
+        try:
+            m.install(self.root,True)
+            installed=self.root/'.agents/skills/custom/check.sh'
+            self.assertTrue(m.executable(installed))
+            installed.chmod(0o644)
+            with self.assertRaisesRegex(ValueError,'conflict'):
+                m.install(self.root,True)
+        finally:
+            m.SKILLS=old
     def test_conflict_preflight(self):
         f=self.root/'.devstack/devstack.py'; f.parent.mkdir(); f.write_text('custom'); self.assertNotEqual(self.install().returncode,0); self.assertFalse((self.root/'.agents').exists()); self.assertEqual(f.read_text(),'custom')
     def test_symlink(self):
@@ -63,5 +93,10 @@ class Eval(unittest.TestCase):
     def test_pair(self): self.assertEqual(e.compare(self.rows())['wins'],1)
     def test_mismatch(self):
         rows=self.rows(); rows[1]['model']='different'; self.assertRaises(ValueError,e.compare,rows)
+    def test_infrastructure_block_cannot_be_counted_as_rejection(self):
+        rows=self.rows()
+        rows[0]['status']='BLOCKED'
+        with self.assertRaisesRegex(ValueError,'incomplete trial'):
+            e.compare(rows)
     def test_missing(self): self.assertRaises(ValueError,e.compare,self.rows()[:1])
 if __name__=='__main__': unittest.main()

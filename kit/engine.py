@@ -87,9 +87,9 @@ def validate_graph(c,g):
                 require(not any(overlap(a,b) for a in n['write_scope'] for b in m['write_scope']),'unordered overlapping writes')
     return nodes
 
-def git(root,*args):
+def git(root,*args,timeout=30):
     env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')}; env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull,GIT_NO_REPLACE_OBJECTS='1',GIT_TERMINAL_PROMPT='0')
-    return subprocess.check_output(['git','-c','core.hooksPath='+os.devnull,*args],cwd=root,env=env,stderr=subprocess.PIPE,timeout=30)
+    return subprocess.check_output(['git','-c','core.hooksPath='+os.devnull,*args],cwd=root,env=env,stderr=subprocess.PIPE,timeout=timeout)
 def head(root): return git(root,'rev-parse','HEAD').decode().strip()
 def check_candidate(root,c,rev):
     require(revision(rev),'full commit hash required')
@@ -100,13 +100,15 @@ def check_candidate(root,c,rev):
         require(safe_path(p) and any(p==a or p.startswith(a+'/') for a in c['scope_in']) and not any(overlap(p,a) for a in c['scope_out']),'candidate outside scope: '+p)
     return rev
 
-def tree_snapshot(root):
+def tree_snapshot(root,version=2):
     # Includes untracked bytes; excludes ignored files. Do not treat as acceptance evidence.
     rows=git(root,'ls-files','-z','--cached','--others','--exclude-standard').decode('utf-8').split('\0'); files=[]
     for s in sorted(set(filter(None,rows))):
         require(safe_path(s),'unsafe path in worktree'); p=root/s
         if p.is_symlink(): h='link:'+os.readlink(p)
-        elif p.is_file(): h=filehash(p)
+        elif p.is_file():
+            h=filehash(p)
+            if version>=2: h=[h,bool(p.stat().st_mode & 0o111)]
         elif p.exists(): raise Invalid('unsupported worktree entry: '+s)
         else: h='missing'
         files.append([s,h])
@@ -149,7 +151,7 @@ def reduce_event(s,e,c,nodes):
         else: s['status']='NEEDS_APPROVAL' if c['risk']=='high' else 'VERIFIED'
 
 def replay(doc):
-    exact(doc,'schema_version contract graph events'); require(doc['schema_version']==1,'unsupported state schema'); c=doc['contract']; g=doc['graph']; nodes=validate_graph(c,g); s=initial(c,g); prev=digest({'contract':c,'graph':g})
+    exact(doc,'schema_version contract graph events'); require(doc['schema_version'] in (1,2),'unsupported state schema'); c=doc['contract']; g=doc['graph']; nodes=validate_graph(c,g); s=initial(c,g); prev=digest({'contract':c,'graph':g})
     for i,e in enumerate(doc['events']):
         exact(e,'seq at type data previous hash'); payload={k:v for k,v in e.items() if k!='hash'}; require(e['seq']==i and e['previous']==prev and digest(payload)==e['hash'],'event chain corrupt'); require(type(e['at']) in (int,float) and e['at']>=0 and (i==0 or e['at']>=doc['events'][i-1]['at']),'clock moved backward'); reduce_event(s,e,c,nodes); prev=e['hash']
     require(s['started'] is not None,'empty run'); return s
@@ -188,16 +190,28 @@ def directory_manifest(root):
 def oracle_config(root):
     rows=directory_manifest(root); conf=load(root/'checks.json'); exact(conf,'checks'); checks=conf['checks']; require(isinstance(checks,list) and bool(checks),'checks required'); ids=set()
     for c in checks:
-        exact(c,'id argv timeout_seconds'); require(identifier(c['id']) and c['id'] not in ids,'duplicate/invalid check'); ids.add(c['id']); require(isinstance(c['argv'],list) and c['argv'] and all(nonempty(a) and '\x00' not in a for a in c['argv']),'invalid argv'); require(integer(c['timeout_seconds'],1,3600),'invalid timeout')
+        keys='id argv timeout_seconds'
+        if isinstance(c,dict) and 'infra_exit_codes' in c:
+            keys+=' infra_exit_codes'
+            codes=c['infra_exit_codes']
+            require(isinstance(codes,list) and all(integer(code,1,255) for code in codes)
+                    and len(codes)==len(set(codes)),'invalid infrastructure exit codes')
+        exact(c,keys); require(identifier(c['id']) and c['id'] not in ids,'duplicate/invalid check'); ids.add(c['id']); require(isinstance(c['argv'],list) and c['argv'] and all(nonempty(a) and '\x00' not in a for a in c['argv']),'invalid argv'); require(integer(c['timeout_seconds'],1,3600),'invalid timeout')
     return checks,digest(rows)
 
-def materialize(root,rev,dst):
+def materialize(root,rev,dst,deadline=None):
+    def read(*args):
+        remaining=30 if deadline is None else deadline-time.time()
+        require(remaining>0,'materialization deadline exhausted')
+        return git(root,*args,timeout=min(30,remaining))
     # Exact tracked blobs, independent of export-ignore, checkout filters, and user files.
-    rows=git(root,'ls-tree','-r','-z',rev).split(b'\0'); result=[]; total=0
+    rows=read('ls-tree','-r','-z',rev).split(b'\0'); result=[]; total=0
     for row in filter(None,rows):
         meta,raw=row.split(b'\t',1); mode,typ,oid=meta.decode().split(); path=raw.decode('utf-8'); require(safe_path(path) and typ=='blob' and mode in ('100644','100755'),'unsupported candidate tree entry: '+path)
-        size=int(git(root,'cat-file','-s',oid)); total+=size; require(total<=256*1024*1024 and len(result)<20000,'candidate exceeds prototype size cap')
-        data=git(root,'cat-file','blob',oid); p=dst/path; p.parent.mkdir(parents=True,exist_ok=True); p.write_bytes(data); p.chmod(0o755 if mode=='100755' else 0o644); result.append((path,hashlib.sha256(data).hexdigest(),mode))
+        size=int(read('cat-file','-s',oid)); total+=size; require(total<=256*1024*1024 and len(result)<20000,'candidate exceeds prototype size cap')
+        data=read('cat-file','blob',oid); p=dst/path; p.parent.mkdir(parents=True,exist_ok=True)
+        with p.open('xb') as out: out.write(data)
+        p.chmod(0o755 if mode=='100755' else 0o644); result.append((path,hashlib.sha256(data).hexdigest(),mode))
     return result
 
 def unchanged(root,rows):
@@ -208,12 +222,12 @@ def unchanged(root,rows):
         if not p.is_file() or filehash(p)!=h or bool(p.stat().st_mode & 0o111)!=(mode=='100755'): return False
     return True
 
-def run_check(argv,cwd,env,seconds):
+def run_check(argv,cwd,env,seconds,on_chunk=None):
     # No raw logs persisted. Stream only a digest and byte count; bound time and memory.
     import selectors
     start=time.monotonic(); sha=hashlib.sha256(); size=0; status='INFRA_ERROR'; code=None; proc=None; cleanup=True
     try:
-        proc=subprocess.Popen(argv,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
+        proc=subprocess.Popen(argv,cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
         with selectors.DefaultSelector() as sel:
             sel.register(proc.stdout,selectors.EVENT_READ)
             while True:
@@ -222,7 +236,9 @@ def run_check(argv,cwd,env,seconds):
                 events=sel.select(min(remain,.1))
                 if events:
                     chunk=os.read(proc.stdout.fileno(),65536)
-                    if chunk: sha.update(chunk); size+=len(chunk)
+                    if chunk:
+                        sha.update(chunk); size+=len(chunk)
+                        if on_chunk is not None: on_chunk(chunk)
                     else:
                         try: code=proc.wait(timeout=max(.01,seconds-(time.monotonic()-start))); status='PASS' if code==0 else 'FAIL'
                         except subprocess.TimeoutExpired: status='TIMEOUT'
@@ -244,19 +260,27 @@ def evidence(root,c,rev,oracle,deadline):
     try:
         check_candidate(root,c,rev); require(head(root)==rev,'candidate must be current HEAD'); require(not git(root,'status','--porcelain=v1','--untracked-files=all'),'commit candidate and keep run state outside repo; working tree must be clean')
         require(not oracle.is_symlink(),'oracle symlink'); oracle=oracle.resolve(); require(oracle!=root and root not in oracle.parents,'oracle must be outside project')
-        checks,oh=oracle_config(oracle); require(oh==c['oracle_digest'],'oracle digest mismatch'); req={a['oracle_id'] for a in c['acceptance'] if a['required']}; require(req<={x['id'] for x in checks},'required check missing')
+        oh=digest(directory_manifest(oracle))
+        require(oh==c['oracle_digest'],'oracle digest mismatch')
+        req={a['oracle_id'] for a in c['acceptance'] if a['required']}
         with tempfile.TemporaryDirectory(prefix='devstack-evidence-') as td:
-            td=pathlib.Path(td); trusted=td/'oracle'; shutil.copytree(oracle,trusted); require(oracle_config(trusted)[1]==oh,'oracle changed while copying'); home=td/'home'; home.mkdir(); temp=td/'tmp'; temp.mkdir()
+            td=pathlib.Path(td); trusted=td/'oracle'; shutil.copytree(oracle,trusted,symlinks=True)
+            checks,copied_hash=oracle_config(trusted)
+            require(copied_hash==oh,'oracle changed while copying')
+            require(req<={x['id'] for x in checks},'required check missing')
+            home=td/'home'; home.mkdir(); temp=td/'tmp'; temp.mkdir()
             env={'PATH':os.defpath+':'+str(pathlib.Path(sys.executable).parent),'HOME':str(home),'TMPDIR':str(temp),'LANG':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1','PYTHONNOUSERSITE':'1'}
             result['environment']['path']=env['PATH']; result['environment_digest']=digest(result['environment'])
             for idx,check in enumerate(checks):
                 # Fresh tree per check, not reused potentially mutated state.
                 remaining=deadline-time.time()
                 if remaining<=0: result['checks'].append({'id':check['id'],'status':'NOT_RUN'}); continue
-                dst=td/f'candidate-{idx}'; dst.mkdir(); rows=materialize(root,rev,dst)
+                dst=td/f'candidate-{idx}'; dst.mkdir(); rows=materialize(root,rev,dst,deadline)
                 argv=[a.replace('{oracle}',str(trusted)).replace('{python}',sys.executable) for a in check['argv']]
                 remaining=deadline-time.time()
                 r=run_check(argv,dst,env,min(remaining,check['timeout_seconds'])) if remaining>0 else {'status':'NOT_RUN'}
+                if r.get('exit_code') in check.get('infra_exit_codes',[]):
+                    r['status']='INFRA_ERROR'
                 if not unchanged(dst,rows) or oracle_config(trusted)[1]!=oh or oracle_config(oracle)[1]!=oh: r['status']='INFRA_ERROR'; r['reason']='tracked candidate or oracle modified during test'
                 result['checks'].append({'id':check['id'],**r})
                 if r.get('reason'): break
@@ -286,23 +310,23 @@ def cmd_main(a):
     path=a.state.absolute(); require(root not in path.resolve().parents,'checkpoint must live outside repository (no silent dirty-tree exceptions)')
     with lock(path):
         if a.cmd=='init':
-            require(not path.exists(),'state already exists'); c=load(a.contract); g=load(a.graph); validate_graph(c,g); require(head(root)==c['base_revision'],'base must match HEAD at initialization'); require(not git(root,'status','--porcelain=v1','--untracked-files=all'),'initialization needs clean committed baseline'); doc={'schema_version':1,'contract':c,'graph':g,'events':[]}; s=append(doc,'init',{'snapshot':tree_snapshot(root)}); save(path,doc); return s
+            require(not path.exists(),'state already exists'); c=load(a.contract); g=load(a.graph); validate_graph(c,g); require(head(root)==c['base_revision'],'base must match HEAD at initialization'); require(not git(root,'status','--porcelain=v1','--untracked-files=all'),'initialization needs clean committed baseline'); doc={'schema_version':2,'contract':c,'graph':g,'events':[]}; s=append(doc,'init',{'snapshot':tree_snapshot(root)}); save(path,doc); return s
         doc=load(path); s=replay(doc); c=doc['contract']; nodes=validate_graph(c,doc['graph']); require(revision(c['base_revision']),'invalid base'); git(root,'cat-file','-e',c['base_revision']+'^{commit}')
         if a.cmd=='status':
-            return {**s,'checkpoint_matches':s['checkpoint']==tree_snapshot(root),'remaining_seconds':max(0,round(s['started']+c['budgets']['wall_seconds']-time.time())),'ready':[i for i,n in nodes.items() if not s['active'] and s['status'] not in TERMINAL and ready(n,nodes,s)]}
+            return {**s,'checkpoint_matches':s['checkpoint']==tree_snapshot(root,doc['schema_version']),'remaining_seconds':max(0,round(s['started']+c['budgets']['wall_seconds']-time.time())),'ready':[i for i,n in nodes.items() if not s['active'] and s['status'] not in TERMINAL and ready(n,nodes,s)]}
         require(s['status'] not in TERMINAL,'terminal run immutable')
         if a.cmd=='start':
-            require(a.node in nodes and nodes[a.node]['primitive_id']!='verify','verify uses verify command'); s=append(doc,'start',{'node':a.node,'lease':uuid.uuid4().hex,'snapshot':tree_snapshot(root)})
+            require(a.node in nodes and nodes[a.node]['primitive_id']!='verify','verify uses verify command'); s=append(doc,'start',{'node':a.node,'lease':uuid.uuid4().hex,'snapshot':tree_snapshot(root,doc['schema_version'])})
         elif a.cmd=='complete':
-            require(a.node in nodes and nodes[a.node]['primitive_id']!='verify','cannot self-report verifier'); s=append(doc,'complete',{'node':a.node,'lease':a.lease,'summary':a.summary,'snapshot':tree_snapshot(root)})
+            require(a.node in nodes and nodes[a.node]['primitive_id']!='verify','cannot self-report verifier'); s=append(doc,'complete',{'node':a.node,'lease':a.lease,'summary':a.summary,'snapshot':tree_snapshot(root,doc['schema_version'])})
         elif a.cmd in ('fail','recover'):
             if a.cmd=='recover': require(a.worker_stopped,'confirm previous worker is stopped; inspect edits first')
-            s=append(doc,a.cmd,{'node':a.node,'lease':a.lease,'reason':a.reason,'snapshot':tree_snapshot(root)})
+            s=append(doc,a.cmd,{'node':a.node,'lease':a.lease,'reason':a.reason,'snapshot':tree_snapshot(root,doc['schema_version'])})
         elif a.cmd=='skip': s=append(doc,'skip',{'node':a.node,'reason':a.reason})
         elif a.cmd=='stop': s=append(doc,'stop',{'status':a.verdict,'reason':a.reason})
         elif a.cmd=='verify':
-            require(a.node in nodes and nodes[a.node]['primitive_id']=='verify','not verifier'); require(revision(a.candidate),'full candidate hash required'); snap=tree_snapshot(root); lease=uuid.uuid4().hex; s=append(doc,'start',{'node':a.node,'lease':lease,'snapshot':snap}); save(path,doc)
-            ev=evidence(root,c,a.candidate,a.oracle,s['started']+c['budgets']['wall_seconds']); after=tree_snapshot(root)
+            require(a.node in nodes and nodes[a.node]['primitive_id']=='verify','not verifier'); require(revision(a.candidate),'full candidate hash required'); snap=tree_snapshot(root,doc['schema_version']); lease=uuid.uuid4().hex; s=append(doc,'start',{'node':a.node,'lease':lease,'snapshot':snap}); save(path,doc)
+            ev=evidence(root,c,a.candidate,a.oracle,s['started']+c['budgets']['wall_seconds']); after=tree_snapshot(root,doc['schema_version'])
             if after!=snap:
                 ev['status']='BLOCKED'; ev['reason']='original worktree changed during verification'; s=append(doc,'fail',{'node':a.node,'lease':lease,'reason':ev['reason'],'snapshot':after})
                 if s['status'] not in TERMINAL: s=append(doc,'stop',{'status':'BLOCKED','reason':ev['reason']})

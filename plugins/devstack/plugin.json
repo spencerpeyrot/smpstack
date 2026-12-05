@@ -2,5 +2,5 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "devstack",
   "version": "0.5.0",
-  "description": "Adaptive, evidence-driven engineering workflows for Codex."
+  "description": "SMPStack engineering workflows for Codex, with capability-aware routing and revision-bound verification."
 }

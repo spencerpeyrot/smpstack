@@ -31,3 +31,5 @@ Vendor the repository kit and skills, commit and push reviewed files yourself, c
 For independent write tasks see `PARALLEL.md` for the experimental v0.3 nested worker batch helper. The engine itself still has one serial lease.
 
 For an explicitly authorized local Codex CLI execution loop, see `AUTONOMOUS.md`. That driver uses this engine's pinned verifier, not the portable DAG scheduler; its reports do not support automatic resume.
+
+New checkpoints use schema 2 and capture executable-bit changes as well as bytes. Schema 1 checkpoints retain their original fingerprint for compatible replay. Initialize a fresh run at a clean committed boundary to use mode-aware snapshots for all future nodes.

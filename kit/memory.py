@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Reviewed project lessons. Local records, not automatic instructions or trusted attestation."""
-import argparse, pathlib, sys, json
+import argparse, datetime, pathlib, sys, json
 import engine as e
 
 KINDS={'convention','architecture','failure','verification','capability'}
 def lesson(x):
-    e.exact(x,'project kind title observation applicability revision evidence_digest tags')
+    keys='project kind title observation applicability revision evidence_digest tags'
+    if isinstance(x,dict) and 'recheck_after' in x:
+        keys+=' recheck_after'
+        date=x['recheck_after']
+        e.require(isinstance(date,str) and datetime.date.fromisoformat(date).isoformat()==date,
+                  'recheck_after must use YYYY-MM-DD')
+    e.exact(x,keys)
     e.require(e.identifier(x['project']) and x['kind'] in KINDS and e.revision(x['revision']) and e.hexhash(x['evidence_digest']),'invalid lesson identity')
     for k,limit in [('title',160),('observation',2000),('applicability',500)]:
         e.require(e.nonempty(x[k]) and len(x[k])<=limit,'invalid '+k)
@@ -40,9 +46,11 @@ def change(path,action,record=None,digest=None):
 def retrieve(path,project,tags,limit=5):
     e.require(e.identifier(project) and e.unique_ids(tags) and bool(tags) and e.integer(limit,1,20),'invalid query')
     x=read_store(path); rows=[]
+    today=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     for h,v in x['approved'].items():
         score=len(set(v['tags'])&set(tags))
-        if v['project']==project and score: rows.append((score,h,v))
+        due=v.get('recheck_after')
+        if v['project']==project and score and (due is None or today<due): rows.append((score,h,v))
     rows.sort(key=lambda r:(-r[0],r[1]))
     return [{'digest':h,'lesson':v} for _,h,v in rows[:limit]]
 

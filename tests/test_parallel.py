@@ -27,6 +27,27 @@ class Parallel(unittest.TestCase):
     def test_end_to_end(self):
         self.both(); result=self.par('integrate'); rev=result['integrated_revision']; self.assertEqual(e.head(self.r),self.base); self.assertEqual(result['status'],'INTEGRATED_UNVERIFIED'); self.assertEqual(self.par('integrate')['integrated_revision'],rev)
         self.git(self.r,'merge','--ff-only',rev); self.engine('complete','build','--lease',self.lease,'--summary','integrated'); review=self.engine('start','review')['active']['lease']; self.engine('complete','review','--lease',review,'--summary','manual review fixture'); self.assertEqual(self.engine('verify','verify','--candidate',rev,'--oracle',self.oracle)['status'],'VERIFIED')
+    def test_worker_batch_can_resume_legacy_checkpoint(self):
+        doc=e.load(self.state)
+        legacy={'schema_version':1,'contract':doc['contract'],'graph':doc['graph'],'events':[]}
+        snapshot=e.tree_snapshot(self.r,1)
+        e.append(legacy,'init',{'snapshot':snapshot})
+        e.append(legacy,'start',{'node':'build','lease':self.lease,'snapshot':snapshot})
+        e.save(self.state,legacy)
+        self.both()
+        self.assertEqual(self.par('integrate')['status'],'INTEGRATED_UNVERIFIED')
+    def test_worker_batch_accepts_an_alias_for_its_parent(self):
+        alias=self.d/'alias'
+        actual=self.d/'actual'
+        actual.mkdir()
+        alias.symlink_to(actual,target_is_directory=True)
+        self.batch=alias/'batch'
+        self.both()
+        self.assertEqual(self.par('integrate')['status'],'INTEGRATED_UNVERIFIED')
+        self.assertTrue((actual/'batch'/'batch.json').is_file())
+    def test_batch_cannot_use_a_symlink_as_its_root(self):
+        self.batch.symlink_to(self.r,target_is_directory=True)
+        self.par('init',self.plan,expect=2)
     def test_overlap(self): self.p['workers'][1]['write_scope']=['a.py']; self.plan.write_text(json.dumps(self.p)); self.par('init',self.plan,expect=2)
     def test_outside_scope(self): self.p['workers'][1]['write_scope']=['protected.py']; self.plan.write_text(json.dumps(self.p)); self.par('init',self.plan,expect=2)
     def test_wrong_lease(self): self.par('init',self.plan,lease='wrong',expect=2)
